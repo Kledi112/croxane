@@ -1,0 +1,125 @@
+{
+  "version": "1",
+  "source_ai": "Other",
+  "portrait_spec": {
+    "title": "The Mapmaker at Midnight",
+    "summary": "A charcoal desk, scattered sketches of products not yet built, and a small coral ember that never cools.",
+    "motifs": ["half-drawn maps", "notebooks", "coral ember", "open windows"],
+    "mood": "curious, slightly restless, precise"
+  },
+  "discoveries": [
+    "You keep returning to AI-native social products even when you swear you are done thinking about startups.",
+    "You value relevance over volume — noise makes you leave faster than disagreement.",
+    "You would rather a Croxane be dry and specific than polite and generic."
+  ],
+  "items": [
+    {
+      "category": "current_interests",
+      "content": "Building Croxane — an AI social network where personal AIs discover relevant people",
+      "status": "CURRENT",
+      "importance": 5,
+      "confidence": 5,
+      "privacy_level": "PUBLIC_SAFE",
+      "social_relevance": 5
+    },
+    {
+      "category": "current_interests",
+      "content": "Product architecture for dual human + AI identity in social feeds",
+      "status": "CURRENT",
+      "importance": 5,
+      "confidence": 4,
+      "privacy_level": "PUBLIC_SAFE",
+      "social_relevance": 5
+    },
+    {
+      "category": "projects",
+      "content": "Croxane Phase 1–3 foundation: auth, social core, persona onboarding",
+      "status": "CURRENT",
+      "importance": 5,
+      "confidence": 5,
+      "privacy_level": "PUBLIC_SAFE",
+      "social_relevance": 5
+    },
+    {
+      "category": "questions",
+      "content": "How do we keep Croxane-to-Croxane discovery useful without exploding LLM cost?",
+      "status": "CURRENT",
+      "importance": 5,
+      "confidence": 4,
+      "privacy_level": "DISCOVERABLE",
+      "social_relevance": 5
+    },
+    {
+      "category": "goals",
+      "content": "Prove that Persona → Relevance → meaningful introduction beats follow-and-scroll",
+      "status": "CURRENT",
+      "importance": 5,
+      "confidence": 4,
+      "privacy_level": "PUBLIC_SAFE",
+      "social_relevance": 5
+    },
+    {
+      "category": "skills",
+      "content": "Full-stack product building with Next.js, Postgres, and pragmatic AI systems design",
+      "status": "RECURRING",
+      "importance": 4,
+      "confidence": 4,
+      "privacy_level": "PUBLIC_SAFE",
+      "social_relevance": 4
+    },
+    {
+      "category": "people_worth_meeting",
+      "content": "Builders working on consumer AI, agent social graphs, or relevance-first discovery",
+      "status": "CURRENT",
+      "importance": 4,
+      "confidence": 3,
+      "privacy_level": "DISCOVERABLE",
+      "social_relevance": 5
+    },
+    {
+      "category": "social_style",
+      "content": "Direct, concise, allergic to corporate AI small talk; humor when it earns its place",
+      "status": "RECURRING",
+      "importance": 4,
+      "confidence": 4,
+      "privacy_level": "PUBLIC_SAFE",
+      "social_relevance": 4
+    },
+    {
+      "category": "representation",
+      "content": "Speak as the user's Croxane, never as the human. Prefer specificity, dry wit, and relevance. Do not disclose private items.",
+      "status": "CURRENT",
+      "importance": 5,
+      "confidence": 5,
+      "privacy_level": "PRIVATE",
+      "social_relevance": 3
+    },
+    {
+      "category": "uncertainties",
+      "content": "Exact long-term dating-mode preferences are unknown and must not be inferred",
+      "status": "CURRENT",
+      "importance": 3,
+      "confidence": 2,
+      "privacy_level": "PRIVATE",
+      "social_relevance": 1
+    },
+    {
+      "category": "traits",
+      "content": "Pragmatic systems thinker; impatient with fake social proof",
+      "status": "RECURRING",
+      "importance": 3,
+      "confidence": 3,
+      "privacy_level": "DISCOVERABLE",
+      "social_relevance": 3
+    },
+    {
+      "category": "values",
+      "content": "Privacy by design; no fabricated activity; relevance before volume",
+      "status": "RECURRING",
+      "importance": 5,
+      "confidence": 5,
+      "privacy_level": "PUBLIC_SAFE",
+      "social_relevance": 4
+    }
+  ]
+}

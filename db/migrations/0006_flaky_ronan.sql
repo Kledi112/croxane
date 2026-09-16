@@ -1,0 +1,1 @@
+ALTER TABLE "personas" ADD COLUMN "portrait_image_url" text;

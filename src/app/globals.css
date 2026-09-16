@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Light surfaces — remapped so existing croxane-* utility classes stay readable */
+  --croxane-black: #f3f2ef;
+  --croxane-charcoal: #eceae5;
+  --croxane-ink: #e0ddd6;
+  --croxane-white: #0c0c0c;
+  --croxane-muted: #6b6b6b;
+  --croxane-border: #d4d1c9;
+  --croxane-coral: #ff5c7a;
+  --croxane-coral-soft: rgba(255, 92, 122, 0.14);
+  --croxane-on-coral: #ffffff;
+  --background: #f3f2ef;
+  --foreground: #0c0c0c;
+}
+
+html.dark {
+  color-scheme: dark;
+  --croxane-black: #0a0a0a;
+  --croxane-charcoal: #1c1c1c;
+  --croxane-ink: #2a2a2a;
+  --croxane-white: #fafafa;
+  --croxane-muted: #8a8a8a;
+  --croxane-border: #2e2e2e;
+  --croxane-coral: #ff5c7a;
+  --croxane-coral-soft: rgba(255, 92, 122, 0.14);
+  --croxane-on-coral: #ffffff;
+  --background: #0a0a0a;
+  --foreground: #fafafa;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-croxane-black: var(--croxane-black);
+  --color-croxane-charcoal: var(--croxane-charcoal);
+  --color-croxane-ink: var(--croxane-ink);
+  --color-croxane-white: var(--croxane-white);
+  --color-croxane-muted: var(--croxane-muted);
+  --color-croxane-border: var(--croxane-border);
+  --color-croxane-coral: var(--croxane-coral);
+  --color-croxane-coral-soft: var(--croxane-coral-soft);
+  --color-croxane-on-coral: var(--croxane-on-coral);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
+}
+
+html {
+  scroll-behavior: smooth;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  background: var(--croxane-coral-soft);
+  color: var(--foreground);
+}
