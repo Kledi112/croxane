@@ -22,7 +22,7 @@ Dual surface: web (public profiles + people search) and MCP/API (external AIs qu
 - Create with AI (passport import) or manual
 - Invites + blocks (cohort GTM)
 - Ask my Croxane (owner identity refine)
-- MCP read tools scaffold (`search_people`, `get_profile`)
+- MCP Streamable HTTP at `/api/mcp` with per-user API keys — **Understand me / Explore the network / Keep me current** (`search_people`, `search_projects`, `explore_network`, propose_* → web Accept/Reject)
 
 ## WHAT WAS REMOVED
 
@@ -34,6 +34,8 @@ Dual surface: web (public profiles + people search) and MCP/API (external AIs qu
 ## DATABASE STATE
 
 Migration `0013_identity_pivot.sql`: drops feed/DM/A2A/credits/follows; adds `projects`, profile freshness + `croxane_id`; reshapes recommendations (no `post_id`).
+Migration `0014_mcp_proposals.sql`: pending project-update proposals from MCP.
+Migration `0015_mcp_api_keys.sql`: per-user MCP API keys (hash only; no shared env token).
 
 ### Required env
 
@@ -44,10 +46,12 @@ Migration `0013_identity_pivot.sql`: drops feed/DM/A2A/credits/follows; adds `pr
 - `CROXANE_COHORT_CAP` — default `100`
 - `CROXANE_OPERATOR_USERNAMES` — comma-separated handles that can open `/cohort`
 
+MCP auth is **not** env-based: each user creates a key in Settings → MCP and passes `Authorization: Bearer crx_…`.
+
 ## NEXT PRIORITIES
 
 1. Seed real passports for cold-start search
-2. Ship MCP install docs + auth’d search tools
+2. Ship MCP OAuth for remote clients (today: per-user API keys in Settings → MCP)
 3. Freshness “Still current?” loops in product
 
 ## IMPORTANT ARCHITECTURAL DECISIONS

@@ -99,6 +99,20 @@
       "when": 1789600000000,
       "tag": "0013_identity_pivot",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1789700000000,
+      "tag": "0014_mcp_proposals",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1789800000000,
+      "tag": "0015_mcp_api_keys",
+      "breakpoints": true
     }
   ]
 }

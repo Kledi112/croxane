@@ -15,8 +15,19 @@ import {
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { DeleteAccountButton } from "@/components/profile/DeleteAccountButton";
+import { McpApiKeysSettings } from "@/components/settings/McpApiKeysSettings";
 import { logoutAction } from "@/lib/actions/auth";
 import type { SettingsSectionId } from "@/components/settings/sections";
+
+type McpKeyRow = {
+  id: string;
+  name: string;
+  tokenPrefix: string;
+  scopes: string[] | null;
+  lastUsedAt: Date | string | null;
+  revokedAt: Date | string | null;
+  createdAt: Date | string;
+};
 
 type SettingsShellProps = {
   section: SettingsSectionId;
@@ -25,6 +36,7 @@ type SettingsShellProps = {
   deferred: boolean;
   /** On mobile, show only the category list (no detail). */
   listOnly: boolean;
+  mcpKeys: McpKeyRow[];
 };
 
 const NAV: {
@@ -34,6 +46,7 @@ const NAV: {
   { id: "account", label: "Your account" },
   { id: "appearance", label: "Appearance" },
   { id: "croxane", label: "Your Croxane" },
+  { id: "mcp", label: "MCP" },
 ];
 
 function SettingsRow({
@@ -84,6 +97,7 @@ function SectionDetail({
   username,
   displayName,
   deferred,
+  mcpKeys,
 }: Omit<SettingsShellProps, "listOnly">) {
   if (section === "appearance") {
     return (
@@ -112,6 +126,10 @@ function SectionDetail({
         </div>
       </div>
     );
+  }
+
+  if (section === "mcp") {
+    return <McpApiKeysSettings keys={mcpKeys} />;
   }
 
   if (section === "croxane") {
@@ -225,6 +243,7 @@ export function SettingsShell({
   displayName,
   deferred,
   listOnly,
+  mcpKeys,
 }: SettingsShellProps) {
   const [query, setQuery] = useState("");
 
@@ -322,6 +341,7 @@ export function SettingsShell({
           username={username}
           displayName={displayName}
           deferred={deferred}
+          mcpKeys={mcpKeys}
         />
       </section>
     </div>

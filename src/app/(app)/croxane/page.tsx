@@ -7,6 +7,7 @@ import { PortraitPanel } from "@/components/croxane/PortraitPanel";
 import { CroxaneInterestChips } from "@/components/croxane/CroxaneInterestChips";
 import { ActivationChecklist } from "@/components/croxane/ActivationChecklist";
 import { IdentityProjectsEditor } from "@/components/croxane/IdentityProjectsEditor";
+import { McpProposalsPanel } from "@/components/croxane/McpProposalsPanel";
 import { requireActor } from "@/lib/session";
 import {
   getPersonaByCroxaneId,
@@ -17,6 +18,7 @@ import {
   getPendingRecommendationCount,
 } from "@/lib/recommendations";
 import { isOperatorUsername } from "@/lib/invite";
+import { listPendingMcpProposals } from "@/lib/actions/mcp-proposals";
 import type { PersonaItem } from "@db/schema";
 import { db } from "@/lib/db";
 import { projects } from "@db/schema";
@@ -70,7 +72,8 @@ export default async function MyCroxanePage() {
   const persona = await getPersonaByCroxaneId(actor.croxane.id);
   const items = persona ? await getPersonaItems(persona.id) : [];
 
-  const [lastDiscovery, pendingCount, projectRows] = await Promise.all([
+  const [lastDiscovery, pendingCount, projectRows, pendingMcpProposals] =
+    await Promise.all([
     getLastDiscoveryEvent(actor.profile.id),
     getPendingRecommendationCount(actor.profile.id),
     db
@@ -78,6 +81,7 @@ export default async function MyCroxanePage() {
       .from(projects)
       .where(eq(projects.profileId, actor.profile.id))
       .orderBy(desc(projects.updatedAt)),
+    listPendingMcpProposals(actor.profile.id),
   ]);
 
   const portrait = persona?.portraitSpec as
@@ -111,6 +115,8 @@ export default async function MyCroxanePage() {
         persona={persona}
         profileId={actor.profile.id}
       />
+
+      <McpProposalsPanel proposals={pendingMcpProposals} />
 
       <IdentityProjectsEditor
         headline={actor.profile.headline}

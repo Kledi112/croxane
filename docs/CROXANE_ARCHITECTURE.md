@@ -11,7 +11,7 @@ Primitive: **IDENTITY → SEARCH / RELEVANCE → PEOPLE** (with explicit why-mat
 Dual surface:
 
 1. **Web** — create/edit Croxane, public `/{username}`, people search
-2. **MCP / API** — external AIs call `search_people`, `get_profile` (write tools later with human confirm)
+2. **MCP / API** — external AIs call Croxane with three jobs: **Understand me** (`get_my_croxane`, …), **Explore the network** (`search_people`, `search_projects`, `explore_network`, …), **Keep me current** (`propose_*` → human Accept/Reject on web). Auth is per-user API keys (`crx_…`) from Settings → MCP; the key’s `profileId` is the only write identity.
 
 **Removed from the product:** traditional social feed, likes/reposts, follow-graph timelines, A2A meeting transcripts, intro chat, E2EE DMs, credits economy, dating.
 

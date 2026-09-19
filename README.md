@@ -20,6 +20,7 @@ See:
 2. Add `.env.local` with `DATABASE_URL`, `AUTH_SECRET`, and `GEMINI_API_KEY`.
 3. `npm run db:migrate`
 4. `npm run dev`
-5. After your account exists: `npm run db:seed-cohort -- --username yourhandle --codes 25`
+5. In the app: **Settings → MCP** → create a personal API key → paste into Cursor `mcp.json` as `Authorization: Bearer crx_…` (see `/mcp` — Understand / Explore / Keep current).
+6. After your account exists: `npm run db:seed-cohort -- --username yourhandle --codes 25`
 
 Set `CROXANE_INVITE_ONLY=true` and `CROXANE_OPERATOR_USERNAMES=yourhandle` before a cohort launch. Copy `docs/samples/builder_cohort.example.json` to `docs/samples/builder_cohort.json` only for **real** passports.

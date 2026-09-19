@@ -263,6 +263,173 @@ export const projects = pgTable(
   ],
 );
 
+/** Pending MCP write proposals awaiting human Accept/Reject in the app. */
+export type PrivacyLevelValue =
+  | "PUBLIC_SAFE"
+  | "DISCOVERABLE"
+  | "PRIVATE"
+  | "UNCERTAIN";
+
+export type McpProjectPatch = {
+  title?: string;
+  status?: string;
+  description?: string | null;
+  lookingFor?: string | null;
+  privacyLevel?: PrivacyLevelValue;
+};
+
+export type McpProjectSnapshot = {
+  title: string;
+  status: string;
+  description: string | null;
+  lookingFor: string | null;
+  privacyLevel: string;
+  type?: string;
+};
+
+export type McpProjectCreateFields = {
+  title: string;
+  type?: string;
+  status?: string;
+  description?: string | null;
+  lookingFor?: string | null;
+  privacyLevel?: PrivacyLevelValue;
+};
+
+export type McpProfilePatch = {
+  headline?: string | null;
+  findMeFor?: string | null;
+  location?: string | null;
+};
+
+export type McpPersonaItemCreate = {
+  category: string;
+  content: string;
+  status?: string;
+  importance?: number;
+  confidence?: number;
+  privacyLevel?: PrivacyLevelValue;
+  socialRelevance?: number;
+};
+
+export type McpPersonaItemUpdate = {
+  content?: string;
+  status?: string;
+  importance?: number;
+  confidence?: number;
+  privacyLevel?: PrivacyLevelValue;
+  socialRelevance?: number;
+  category?: string;
+};
+
+export type McpCroxaneUpdateOp =
+  | { op: "profile"; patch: McpProfilePatch }
+  | { op: "project_create"; project: McpProjectCreateFields }
+  | { op: "project_update"; projectId: string; patch: McpProjectPatch }
+  | { op: "project_archive"; projectId: string }
+  | { op: "persona_item_create"; item: McpPersonaItemCreate }
+  | {
+      op: "persona_item_update";
+      itemId: string;
+      patch: McpPersonaItemUpdate;
+    }
+  | { op: "persona_item_delete"; itemId: string };
+
+export type McpProjectUpdatePayload = {
+  projectId: string;
+  patch: McpProjectPatch;
+  before: McpProjectSnapshot;
+  note?: string;
+};
+
+export type McpProjectCreatePayload = {
+  project: McpProjectCreateFields;
+  note?: string;
+};
+
+export type McpProjectArchivePayload = {
+  projectId: string;
+  before: { title: string; status: string };
+  note?: string;
+};
+
+export type McpProfileUpdatePayload = {
+  patch: McpProfilePatch;
+  before: {
+    headline: string | null;
+    findMeFor: string | null;
+    location: string | null;
+  };
+  note?: string;
+};
+
+export type McpPassportImportPayload = {
+  passportRaw: string;
+  sourceAi?: string;
+  note?: string;
+};
+
+export type McpCroxaneUpdatePayload = {
+  summary?: string;
+  ops: McpCroxaneUpdateOp[];
+  note?: string;
+};
+
+export type McpProposalPayload =
+  | McpProjectUpdatePayload
+  | McpProjectCreatePayload
+  | McpProjectArchivePayload
+  | McpProfileUpdatePayload
+  | McpPassportImportPayload
+  | McpCroxaneUpdatePayload;
+
+export const mcpProposals = pgTable(
+  "mcp_proposals",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull().default("project_update"),
+    payload: jsonb("payload").$type<McpProposalPayload>().notNull(),
+    status: text("status").notNull().default("pending"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("mcp_proposals_profile_status_idx").on(table.profileId, table.status),
+  ],
+);
+
+/** Per-user MCP API keys. Secret is shown once; only tokenHash is stored. */
+export const mcpApiKeys = pgTable(
+  "mcp_api_keys",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    tokenPrefix: text("token_prefix").notNull(),
+    tokenHash: text("token_hash").notNull(),
+    scopes: jsonb("scopes")
+      .$type<string[]>()
+      .notNull()
+      .default(["search", "write:propose"]),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("mcp_api_keys_token_hash_idx").on(table.tokenHash),
+    index("mcp_api_keys_profile_idx").on(table.profileId),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type Profile = typeof profiles.$inferSelect;
 export type Croxane = typeof croxanes.$inferSelect;
@@ -271,6 +438,8 @@ export type ActivityEvent = typeof activityEvents.$inferSelect;
 export type Persona = typeof personas.$inferSelect;
 export type PersonaItem = typeof personaItems.$inferSelect;
 export type Project = typeof projects.$inferSelect;
+export type McpProposal = typeof mcpProposals.$inferSelect;
+export type McpApiKey = typeof mcpApiKeys.$inferSelect;
 
 export const personaEmbeddings = pgTable("persona_embeddings", {
   personaId: uuid("persona_id")
