@@ -1,0 +1,9 @@
+{
+  "note": "Copy this file to builder_cohort.json and replace entries with REAL builders who already have accounts. Do not commit fake people. The seed script will not invent users.",
+  "builders": [
+    {
+      "username": "existing_handle",
+      "passport": "```json CROXANE_PASSPORT\n{\n  \"version\": \"1\",\n  \"source_ai\": \"Other\",\n  \"seeking\": [{ \"kind\": \"cofounder\", \"content\": \"A technical partner who has shipped consumer AI.\" }],\n  \"offering\": [{ \"kind\": \"skill\", \"content\": \"Product architecture and distribution.\" }],\n  \"items\": [\n    {\n      \"category\": \"projects\",\n      \"content\": \"Replace this with the actual current project.\",\n      \"status\": \"CURRENT\",\n      \"importance\": 5,\n      \"confidence\": 5,\n      \"privacy_level\": \"PUBLIC_SAFE\",\n      \"social_relevance\": 5\n    }\n  ]\n}\n```"
+    }
+  ]
+}

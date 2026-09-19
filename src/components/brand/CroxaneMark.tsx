@@ -34,7 +34,7 @@ function LockupImage({
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src="/brand/logo-full-dark.png"
-        alt="Croxane — The AI Social Network"
+        alt="Croxane — The First AI Social Network"
         width={width}
         height={height}
         className={`h-auto w-auto object-contain ${objectPos}`}
@@ -48,7 +48,7 @@ function LockupImage({
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src="/brand/logo-full-light.png"
-        alt="Croxane — The AI Social Network"
+        alt="Croxane — The First AI Social Network"
         width={width}
         height={height}
         className={`h-auto w-auto object-contain ${objectPos}`}
@@ -62,7 +62,7 @@ function LockupImage({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/brand/logo-full-light.png"
-        alt="Croxane — The AI Social Network"
+        alt="Croxane — The First AI Social Network"
         className={`absolute inset-0 h-full w-full object-contain dark:hidden ${objectPos}`}
       />
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -115,7 +115,7 @@ export function CroxaneMark({
 
   const tagline = showTagline ? (
     <span className={`text-xs tracking-[0.18em] uppercase ${taglineColor}`}>
-      The AI Social Network
+      The First AI Social Network
     </span>
   ) : null;
 

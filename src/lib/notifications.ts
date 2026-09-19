@@ -1,8 +1,18 @@
 import { and, desc, eq, isNull, notInArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { notifications, profiles, activityEvents } from "@db/schema";
-import type { NotificationItem } from "@/components/feed/NotificationList";
 import { HIDDEN_ACTIVITY_TYPES } from "@/lib/social-language";
+
+export type NotificationItem = {
+  id: string;
+  type: string;
+  actorType: string;
+  createdAt: Date;
+  readAt: Date | null;
+  actorUsername: string | null;
+  actorDisplayName: string | null;
+  actorProfileId: string | null;
+};
 
 export async function getNotificationsForProfile(
   profileId: string,
@@ -15,23 +25,21 @@ export async function getNotificationsForProfile(
       actorType: notifications.actorType,
       createdAt: notifications.createdAt,
       readAt: notifications.readAt,
-      postId: notifications.postId,
       actorUsername: profiles.username,
       actorDisplayName: profiles.displayName,
       actorProfileId: notifications.actorProfileId,
     })
     .from(notifications)
-    .innerJoin(profiles, eq(notifications.actorProfileId, profiles.id))
+    .leftJoin(profiles, eq(notifications.actorProfileId, profiles.id))
     .where(eq(notifications.recipientProfileId, profileId))
     .orderBy(desc(notifications.createdAt))
     .limit(Math.max(limit * 3, 40));
 
-  // Collapse duplicate recommendation/a2a_meeting lines per actor (keep newest).
   const seen = new Set<string>();
   const deduped: NotificationItem[] = [];
   for (const row of rows) {
     const key =
-      row.type === "recommendation" || row.type === "a2a_meeting"
+      row.type === "recommendation"
         ? `${row.type}:${row.actorProfileId}`
         : row.id;
     if (seen.has(key)) continue;
@@ -42,9 +50,9 @@ export async function getNotificationsForProfile(
       actorType: row.actorType,
       createdAt: row.createdAt,
       readAt: row.readAt,
-      postId: row.postId,
       actorUsername: row.actorUsername,
       actorDisplayName: row.actorDisplayName,
+      actorProfileId: row.actorProfileId,
     });
     if (deduped.length >= limit) break;
   }
@@ -64,24 +72,6 @@ export async function hasRecommendationNotification(
         eq(notifications.recipientProfileId, recipientProfileId),
         eq(notifications.actorProfileId, actorProfileId),
         eq(notifications.type, "recommendation"),
-      ),
-    )
-    .limit(1);
-  return Boolean(row);
-}
-
-export async function hasA2AMeetingNotification(
-  recipientProfileId: string,
-  actorProfileId: string,
-): Promise<boolean> {
-  const [row] = await db
-    .select({ id: notifications.id })
-    .from(notifications)
-    .where(
-      and(
-        eq(notifications.recipientProfileId, recipientProfileId),
-        eq(notifications.actorProfileId, actorProfileId),
-        eq(notifications.type, "a2a_meeting"),
       ),
     )
     .limit(1);

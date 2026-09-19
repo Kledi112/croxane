@@ -23,6 +23,9 @@ export const personaCategorySchema = z.enum([
   "goals",
   "skills",
   "people_worth_meeting",
+  "seeking",
+  "offering",
+  "stuck",
   "social_style",
   "traits",
   "values",
@@ -56,11 +59,29 @@ export const portraitSpecSchema = z
   })
   .passthrough();
 
+export const seekingKindSchema = z.enum([
+  "cofounder",
+  "customer",
+  "hire",
+  "advisor",
+  "peer",
+  "skill",
+  "intro",
+  "other",
+]);
+
+export const seekingOfferingSchema = z.object({
+  kind: seekingKindSchema,
+  content: z.string().trim().min(1).max(2000),
+});
+
 export const croxanePassportSchema = z.object({
   version: z.string().default("1"),
   source_ai: z.string().trim().optional(),
   portrait_spec: portraitSpecSchema.optional().nullable(),
   discoveries: z.array(z.string().trim().min(1).max(500)).max(10).optional(),
+  seeking: z.array(seekingOfferingSchema).max(12).optional(),
+  offering: z.array(seekingOfferingSchema).max(12).optional(),
   items: z.array(passportItemSchema).min(1).max(200),
 });
 

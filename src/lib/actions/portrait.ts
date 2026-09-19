@@ -7,12 +7,6 @@ import { requireActor } from "@/lib/session";
 import { personas } from "@db/schema";
 import { AIError, assertBudget, recordUsage } from "@/lib/ai";
 import { generatePortraitImage } from "@/lib/ai/portrait";
-import {
-  CREDIT_COSTS,
-  InsufficientTokensError,
-  refundTokens,
-  spendTokens,
-} from "@/lib/credits";
 
 export type PortraitActionResult =
   | { ok: true; url: string }
@@ -46,15 +40,6 @@ export async function generatePortraitAction(): Promise<PortraitActionResult> {
   }
 
   try {
-    await spendTokens(actor.profile.id, CREDIT_COSTS.portrait, "portrait");
-  } catch (error) {
-    if (error instanceof InsufficientTokensError) {
-      return { ok: false, error: error.message };
-    }
-    throw error;
-  }
-
-  try {
     await assertBudget(actor.profile.id, "portrait");
     const result = await generatePortraitImage({
       personaId: persona.id,
@@ -78,17 +63,12 @@ export async function generatePortraitAction(): Promise<PortraitActionResult> {
     revalidatePath("/croxane");
     revalidatePath("/welcome");
     revalidatePath("/onboarding");
-    revalidatePath(`/profile/${actor.profile.username}`);
-    revalidatePath("/credits");
     return { ok: true, url: result.url };
   } catch (error) {
-    await refundTokens(actor.profile.id, CREDIT_COSTS.portrait, {
-      forReason: "portrait",
-    });
     if (error instanceof AIError) {
       return { ok: false, error: error.message };
     }
-    console.error("[generatePortrait]", error);
-    return { ok: false, error: "Portrait generation failed unexpectedly." };
+    console.error("[portrait]", error);
+    return { ok: false, error: "Portrait generation failed." };
   }
 }

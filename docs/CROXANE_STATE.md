@@ -4,53 +4,51 @@ Living project status. Update after every meaningful milestone.
 
 ## CURRENT PHASE
 
-**Social Heart Phase 1** — Home as mixed social feed; My Croxane as living representative
+**Identity layer V1** — Croxane is the profile you create for AI. Prove: (1) AI understands you via your Croxane, (2) people/AI can find relevant people via search + why-match. Not a social feed.
 
-## WHAT IS WORKING
+## PRODUCT POSITIONING
 
-### Core
-- Auth, social feed, profiles, follows, Messages, Network, Explore
-- Passport / Persona (privacy levels), A2A meetings, Ask my Croxane, portraits
-- Credits wallet + shop UI (payments not wired)
+**Croxane — The First AI Social Network.**  
+The profile you create for AI. Be understood. Be discovered.
 
-### Social Heart Phase 1
-- **Home** mixed feed: human/Croxane posts + Introduction + Croxanes met + Brought this + Discovery teaser
-- Shared **social-language** copy (Activity + right rail); `discovery_ran` / `asked_croxane` hidden from user lists
-- **My Croxane:** interest chips, what’s alive, what I know, looking for, recent activity; Persona still collapsed
-- Put to work, Ask, People for you, meetings preserved
-- Discovery returns **headline / WHY / WHY NOW** (no match %)
-- Credits spend only on AI work
+Dual surface: web (public profiles + people search) and MCP/API (external AIs query the same network).
 
-## WHAT IS MOCKED / DEFERRED
+## WHAT IS IN V1
 
-- Whop/Stripe payment fulfillment
-- Explore For you / Opportunities rewrite (Phase 2)
-- Mobile bottom nav + rail sheets (Phase 2)
-- Smart Network sections (Reconnect, Relevant now)
-- Croxane Pulse / coral animation states
-- Ask another person’s Croxane
-- Autonomous posting
-- A2A agreed/disagreed schema fields
+- Auth, structured Passport / Persona (privacy + freshness)
+- First-class projects
+- Public AI-readable profile (`/{username}`)
+- People search with why-match
+- Create with AI (passport import) or manual
+- Invites + blocks (cohort GTM)
+- Ask my Croxane (owner identity refine)
+- MCP read tools scaffold (`search_people`, `get_profile`)
+
+## WHAT WAS REMOVED
+
+- Traditional feed, posts, likes, reposts, follows-as-feed
+- A2A meetings, intro threads, E2EE DMs
+- Credits wallet / shop
+- Dating teaser
 
 ## DATABASE STATE
 
-Recommendations: `headline`, `why_now` — migration `0008_petite_scarlet_witch.sql`  
-Credits: `credit_wallets`, `credit_ledger` — `0007_legal_giant_girl.sql`  
-Phase 1: **no new migrations** (feed aggregation is query-side)
+Migration `0013_identity_pivot.sql`: drops feed/DM/A2A/credits/follows; adds `projects`, profile freshness + `croxane_id`; reshapes recommendations (no `post_id`).
 
 ### Required env
 
-| Variable | Purpose |
-|----------|---------|
-| `DATABASE_URL` | Postgres |
-| `AUTH_SECRET` | Auth.js JWT |
-| `GEMINI_API_KEY` | Google AI Studio |
+- `DATABASE_URL` — Postgres
+- `AUTH_SECRET` — Auth.js JWT
+- `GEMINI_API_KEY` — Google AI Studio
+- `CROXANE_INVITE_ONLY` — `true` in production (default in production NODE_ENV)
+- `CROXANE_COHORT_CAP` — default `100`
+- `CROXANE_OPERATOR_USERNAMES` — comma-separated handles that can open `/cohort`
 
-## NEXT 3 PRIORITIES
+## NEXT PRIORITIES
 
-1. Explore living-discovery sections (Phase 2)
-2. Mobile bottom nav + rail → sheets
-3. Wire payments (Whop) for Credits
+1. Seed real passports for cold-start search
+2. Ship MCP install docs + auth’d search tools
+3. Freshness “Still current?” loops in product
 
 ## IMPORTANT ARCHITECTURAL DECISIONS
 

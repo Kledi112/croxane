@@ -77,6 +77,8 @@ export function parsePassportPaste(raw: string): ParsePassportResult {
 export function normalizeItemsForInsert(
   items: PassportItem[],
   discoveries: string[] | undefined,
+  seeking?: CroxanePassport["seeking"],
+  offering?: CroxanePassport["offering"],
 ) {
   const rows = items.map((item, index) => ({
     category: item.category,
@@ -108,6 +110,32 @@ export function normalizeItemsForInsert(
       sortOrder: rows.length + i,
     });
   });
+
+  for (const item of seeking ?? []) {
+    rows.push({
+      category: "seeking",
+      content: `[${item.kind}] ${item.content}`,
+      status: "CURRENT",
+      importance: 5,
+      confidence: 4,
+      privacyLevel: "DISCOVERABLE",
+      socialRelevance: 5,
+      sortOrder: rows.length,
+    });
+  }
+
+  for (const item of offering ?? []) {
+    rows.push({
+      category: "offering",
+      content: `[${item.kind}] ${item.content}`,
+      status: "CURRENT",
+      importance: 5,
+      confidence: 4,
+      privacyLevel: "PUBLIC_SAFE",
+      socialRelevance: 5,
+      sortOrder: rows.length,
+    });
+  }
 
   return rows;
 }

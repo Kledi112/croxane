@@ -26,9 +26,5 @@ export {
   DAILY_ASK_LIMIT,
   DAILY_PORTRAIT_LIMIT,
 } from "@/lib/ai/budgets";
-export { embedPost, embedPersona, embedPersonaDetailed } from "@/lib/ai/embeddings";
-export {
-  runDiscoveryForProfile,
-  maybeLightDiscoveryAfterPost,
-} from "@/lib/ai/discovery";
-export { runA2AMeeting } from "@/lib/ai/a2a";
+export { embedPersona, embedPersonaDetailed } from "@/lib/ai/embeddings";
+export { runDiscoveryForProfile } from "@/lib/ai/discovery";

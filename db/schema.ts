@@ -8,7 +8,7 @@ import {
   jsonb,
   integer,
   boolean,
-  date,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 export const autonomyModes = ["observer", "assisted", "autonomous"] as const;
@@ -20,20 +20,36 @@ export type CroxaneStatus = (typeof croxaneStatuses)[number];
 export const authorTypes = ["human", "croxane"] as const;
 export type AuthorType = (typeof authorTypes)[number];
 
-export const connectionStates = ["following"] as const;
-export type ConnectionState = (typeof connectionStates)[number];
-
 export const notificationTypes = [
-  "follow",
-  "like",
-  "reply",
-  "repost",
   "recommendation",
-  "a2a_meeting",
-  "intro_message",
-  "dm_message",
+  "identity_stale",
+  "profile_view",
 ] as const;
 export type NotificationType = (typeof notificationTypes)[number];
+
+export const projectTypes = [
+  "startup",
+  "project",
+  "creative_work",
+  "content_series",
+  "research",
+  "open_source",
+  "publication",
+  "brand_collaboration",
+  "product",
+  "other",
+] as const;
+export type ProjectType = (typeof projectTypes)[number];
+
+export const projectStatuses = [
+  "idea",
+  "building",
+  "live",
+  "paused",
+  "shipped",
+  "archived",
+] as const;
+export type ProjectStatus = (typeof projectStatuses)[number];
 
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -52,19 +68,36 @@ export const profiles = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" })
       .unique(),
+    croxaneId: text("croxane_id").notNull(),
     username: text("username").notNull(),
     displayName: text("display_name").notNull(),
     bio: text("bio"),
+    headline: text("headline"),
+    findMeFor: text("find_me_for"),
+    location: text("location"),
     avatarUrl: text("avatar_url"),
+    invitedByProfileId: uuid("invited_by_profile_id").references(
+      (): AnyPgColumn => profiles.id,
+      { onDelete: "set null" },
+    ),
     onboardingDeferredAt: timestamp("onboarding_deferred_at", {
       withTimezone: true,
     }),
-    e2eePublicKeyJwk: text("e2ee_public_key_jwk"),
+    identityVerifiedAt: timestamp("identity_verified_at", {
+      withTimezone: true,
+    }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
   },
-  (table) => [uniqueIndex("profiles_username_idx").on(table.username)],
+  (table) => [
+    uniqueIndex("profiles_username_idx").on(table.username),
+    uniqueIndex("profiles_croxane_id_idx").on(table.croxaneId),
+    index("profiles_invited_by_idx").on(table.invitedByProfileId),
+  ],
 );
 
 export const croxanes = pgTable(
@@ -85,132 +118,6 @@ export const croxanes = pgTable(
   (table) => [uniqueIndex("croxanes_handle_idx").on(table.handle)],
 );
 
-export const posts = pgTable(
-  "posts",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    authorProfileId: uuid("author_profile_id")
-      .notNull()
-      .references(() => profiles.id, { onDelete: "cascade" }),
-    authorCroxaneId: uuid("author_croxane_id").references(() => croxanes.id, {
-      onDelete: "cascade",
-    }),
-    authorType: text("author_type").notNull(),
-    body: text("body").notNull(),
-    visibility: text("visibility").notNull().default("public"),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-  },
-  (table) => [
-    index("posts_created_at_idx").on(table.createdAt),
-    index("posts_author_profile_id_idx").on(table.authorProfileId),
-  ],
-);
-
-export const replies = pgTable(
-  "replies",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    postId: uuid("post_id")
-      .notNull()
-      .references(() => posts.id, { onDelete: "cascade" }),
-    actorProfileId: uuid("actor_profile_id")
-      .notNull()
-      .references(() => profiles.id, { onDelete: "cascade" }),
-    actorCroxaneId: uuid("actor_croxane_id").references(() => croxanes.id, {
-      onDelete: "cascade",
-    }),
-    actorType: text("actor_type").notNull(),
-    body: text("body").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-  },
-  (table) => [index("replies_post_id_idx").on(table.postId)],
-);
-
-export const reactions = pgTable(
-  "reactions",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    postId: uuid("post_id")
-      .notNull()
-      .references(() => posts.id, { onDelete: "cascade" }),
-    actorProfileId: uuid("actor_profile_id")
-      .notNull()
-      .references(() => profiles.id, { onDelete: "cascade" }),
-    actorCroxaneId: uuid("actor_croxane_id").references(() => croxanes.id, {
-      onDelete: "cascade",
-    }),
-    actorType: text("actor_type").notNull(),
-    type: text("type").notNull().default("like"),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-  },
-  (table) => [
-    uniqueIndex("reactions_unique_actor_idx").on(
-      table.postId,
-      table.actorProfileId,
-      table.actorType,
-      table.type,
-    ),
-  ],
-);
-
-export const reposts = pgTable(
-  "reposts",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    postId: uuid("post_id")
-      .notNull()
-      .references(() => posts.id, { onDelete: "cascade" }),
-    actorProfileId: uuid("actor_profile_id")
-      .notNull()
-      .references(() => profiles.id, { onDelete: "cascade" }),
-    actorCroxaneId: uuid("actor_croxane_id").references(() => croxanes.id, {
-      onDelete: "cascade",
-    }),
-    actorType: text("actor_type").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-  },
-  (table) => [
-    uniqueIndex("reposts_unique_actor_idx").on(
-      table.postId,
-      table.actorProfileId,
-      table.actorType,
-    ),
-  ],
-);
-
-export const connections = pgTable(
-  "connections",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    fromProfileId: uuid("from_profile_id")
-      .notNull()
-      .references(() => profiles.id, { onDelete: "cascade" }),
-    toProfileId: uuid("to_profile_id")
-      .notNull()
-      .references(() => profiles.id, { onDelete: "cascade" }),
-    state: text("state").notNull().default("following"),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-  },
-  (table) => [
-    uniqueIndex("connections_pair_idx").on(
-      table.fromProfileId,
-      table.toProfileId,
-    ),
-    index("connections_from_idx").on(table.fromProfileId),
-    index("connections_to_idx").on(table.toProfileId),
-  ],
-);
-
 export const notifications = pgTable(
   "notifications",
   {
@@ -218,15 +125,11 @@ export const notifications = pgTable(
     recipientProfileId: uuid("recipient_profile_id")
       .notNull()
       .references(() => profiles.id, { onDelete: "cascade" }),
-    actorProfileId: uuid("actor_profile_id")
-      .notNull()
-      .references(() => profiles.id, { onDelete: "cascade" }),
-    actorType: text("actor_type").notNull(),
-    type: text("type").notNull(),
-    postId: uuid("post_id").references(() => posts.id, { onDelete: "cascade" }),
-    replyId: uuid("reply_id").references(() => replies.id, {
+    actorProfileId: uuid("actor_profile_id").references(() => profiles.id, {
       onDelete: "cascade",
     }),
+    actorType: text("actor_type").notNull().default("human"),
+    type: text("type").notNull(),
     readAt: timestamp("read_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
@@ -311,6 +214,7 @@ export const personaItems = pgTable(
     privacyLevel: text("privacy_level").notNull().default("UNCERTAIN"),
     socialRelevance: integer("social_relevance"),
     sortOrder: integer("sort_order").notNull().default(0),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -330,30 +234,43 @@ export const personaItems = pgTable(
   ],
 );
 
+export const projects = pgTable(
+  "projects",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    type: text("type").notNull().default("project"),
+    status: text("status").notNull().default("building"),
+    description: text("description"),
+    topics: jsonb("topics").$type<string[]>().default([]),
+    lookingFor: text("looking_for"),
+    privacyLevel: text("privacy_level").notNull().default("PUBLIC_SAFE"),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("projects_profile_idx").on(table.profileId),
+    index("projects_privacy_idx").on(table.privacyLevel),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type Profile = typeof profiles.$inferSelect;
 export type Croxane = typeof croxanes.$inferSelect;
-export type Post = typeof posts.$inferSelect;
-export type Reply = typeof replies.$inferSelect;
-export type Reaction = typeof reactions.$inferSelect;
-export type Repost = typeof reposts.$inferSelect;
-export type Connection = typeof connections.$inferSelect;
 export type Notification = typeof notifications.$inferSelect;
 export type ActivityEvent = typeof activityEvents.$inferSelect;
 export type Persona = typeof personas.$inferSelect;
 export type PersonaItem = typeof personaItems.$inferSelect;
-
-export const postEmbeddings = pgTable("post_embeddings", {
-  postId: uuid("post_id")
-    .primaryKey()
-    .references(() => posts.id, { onDelete: "cascade" }),
-  /** Gemini embedding dims (768). Stored as JSON array; cosine search in app (pgvector optional later). */
-  embedding: jsonb("embedding").$type<number[]>().notNull(),
-  model: text("model").notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-});
+export type Project = typeof projects.$inferSelect;
 
 export const personaEmbeddings = pgTable("persona_embeddings", {
   personaId: uuid("persona_id")
@@ -390,37 +307,6 @@ export const discoveryCandidates = pgTable(
   ],
 );
 
-export const croxaneActions = pgTable(
-  "croxane_actions",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    actorCroxaneId: uuid("actor_croxane_id")
-      .notNull()
-      .references(() => croxanes.id, { onDelete: "cascade" }),
-    actorProfileId: uuid("actor_profile_id")
-      .notNull()
-      .references(() => profiles.id, { onDelete: "cascade" }),
-    actionType: text("action_type").notNull(),
-    reason: text("reason"),
-    targetProfileId: uuid("target_profile_id").references(() => profiles.id, {
-      onDelete: "set null",
-    }),
-    targetPostId: uuid("target_post_id").references(() => posts.id, {
-      onDelete: "set null",
-    }),
-    requiresApproval: boolean("requires_approval").notNull().default(true),
-    permissionSnapshot: jsonb("permission_snapshot").$type<
-      Record<string, unknown>
-    >(),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-  },
-  (table) => [
-    index("croxane_actions_actor_idx").on(table.actorProfileId),
-  ],
-);
-
 export const recommendations = pgTable(
   "recommendations",
   {
@@ -431,17 +317,11 @@ export const recommendations = pgTable(
     targetProfileId: uuid("target_profile_id")
       .notNull()
       .references(() => profiles.id, { onDelete: "cascade" }),
-    postId: uuid("post_id").references(() => posts.id, {
-      onDelete: "set null",
-    }),
     reason: text("reason").notNull(),
     headline: text("headline"),
     whyNow: text("why_now"),
     status: text("status").notNull().default("pending"),
-    croxaneActionId: uuid("croxane_action_id").references(
-      () => croxaneActions.id,
-      { onDelete: "set null" },
-    ),
+    query: text("query"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -473,144 +353,9 @@ export const aiUsage = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (table) => [index("ai_usage_profile_created_idx").on(table.profileId, table.createdAt)],
-);
-
-export const croxaneMeetings = pgTable(
-  "croxane_meetings",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    recommendationId: uuid("recommendation_id")
-      .notNull()
-      .references(() => recommendations.id, { onDelete: "cascade" })
-      .unique(),
-    initiatorProfileId: uuid("initiator_profile_id")
-      .notNull()
-      .references(() => profiles.id, { onDelete: "cascade" }),
-    targetProfileId: uuid("target_profile_id")
-      .notNull()
-      .references(() => profiles.id, { onDelete: "cascade" }),
-    initiatorCroxaneId: uuid("initiator_croxane_id")
-      .notNull()
-      .references(() => croxanes.id, { onDelete: "cascade" }),
-    targetCroxaneId: uuid("target_croxane_id")
-      .notNull()
-      .references(() => croxanes.id, { onDelete: "cascade" }),
-    status: text("status").notNull().default("running"),
-    mutualInterest: boolean("mutual_interest"),
-    score: text("score"),
-    humanSummary: text("human_summary"),
-    collaborationAngles: jsonb("collaboration_angles").$type<string[]>(),
-    transcript: jsonb("transcript").$type<
-      Array<{ role: string; content: Record<string, unknown> }>
-    >(),
-    model: text("model"),
-    errorMessage: text("error_message"),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-    completedAt: timestamp("completed_at", { withTimezone: true }),
-  },
   (table) => [
-    index("croxane_meetings_initiator_idx").on(table.initiatorProfileId),
-    index("croxane_meetings_target_idx").on(table.targetProfileId),
+    index("ai_usage_profile_created_idx").on(table.profileId, table.createdAt),
   ],
-);
-
-export type PostEmbedding = typeof postEmbeddings.$inferSelect;
-export type PersonaEmbedding = typeof personaEmbeddings.$inferSelect;
-export type DiscoveryCandidate = typeof discoveryCandidates.$inferSelect;
-export type CroxaneAction = typeof croxaneActions.$inferSelect;
-export type Recommendation = typeof recommendations.$inferSelect;
-export type AiUsage = typeof aiUsage.$inferSelect;
-export type CroxaneMeeting = typeof croxaneMeetings.$inferSelect;
-
-export const creditWallets = pgTable("credit_wallets", {
-  profileId: uuid("profile_id")
-    .primaryKey()
-    .references(() => profiles.id, { onDelete: "cascade" }),
-  balance: integer("balance").notNull().default(0),
-  lastDailyGrantOn: date("last_daily_grant_on"),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-});
-
-export const creditLedger = pgTable(
-  "credit_ledger",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    profileId: uuid("profile_id")
-      .notNull()
-      .references(() => profiles.id, { onDelete: "cascade" }),
-    delta: integer("delta").notNull(),
-    balanceAfter: integer("balance_after").notNull(),
-    reason: text("reason").notNull(),
-    refType: text("ref_type"),
-    refId: text("ref_id"),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-  },
-  (table) => [
-    index("credit_ledger_profile_created_idx").on(
-      table.profileId,
-      table.createdAt,
-    ),
-  ],
-);
-
-export type CreditWallet = typeof creditWallets.$inferSelect;
-export type CreditLedgerEntry = typeof creditLedger.$inferSelect;
-
-export const introThreads = pgTable(
-  "intro_threads",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    meetingId: uuid("meeting_id")
-      .notNull()
-      .references(() => croxaneMeetings.id, { onDelete: "cascade" })
-      .unique(),
-    profileAId: uuid("profile_a_id")
-      .notNull()
-      .references(() => profiles.id, { onDelete: "cascade" }),
-    profileBId: uuid("profile_b_id")
-      .notNull()
-      .references(() => profiles.id, { onDelete: "cascade" }),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-  },
-  (table) => [
-    index("intro_threads_profile_a_idx").on(table.profileAId),
-    index("intro_threads_profile_b_idx").on(table.profileBId),
-    uniqueIndex("intro_threads_pair_idx").on(table.profileAId, table.profileBId),
-  ],
-);
-
-export const introMessages = pgTable(
-  "intro_messages",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    threadId: uuid("thread_id")
-      .notNull()
-      .references(() => introThreads.id, { onDelete: "cascade" }),
-    senderProfileId: uuid("sender_profile_id").references(() => profiles.id, {
-      onDelete: "set null",
-    }),
-    body: text("body").notNull(),
-    kind: text("kind").notNull().default("human"),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-  },
-  (table) => [index("intro_messages_thread_idx").on(table.threadId)],
 );
 
 export const croxaneChatMessages = pgTable(
@@ -637,51 +382,55 @@ export const croxaneChatMessages = pgTable(
   ],
 );
 
-export const dmThreads = pgTable(
-  "dm_threads",
+export const inviteCodes = pgTable(
+  "invite_codes",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    profileAId: uuid("profile_a_id")
+    code: text("code").notNull(),
+    createdByProfileId: uuid("created_by_profile_id")
       .notNull()
       .references(() => profiles.id, { onDelete: "cascade" }),
-    profileBId: uuid("profile_b_id")
-      .notNull()
-      .references(() => profiles.id, { onDelete: "cascade" }),
+    maxUses: integer("max_uses").notNull().default(1),
+    useCount: integer("use_count").notNull().default(0),
+    note: text("note"),
     createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
   },
   (table) => [
-    index("dm_threads_profile_a_idx").on(table.profileAId),
-    index("dm_threads_profile_b_idx").on(table.profileBId),
-    uniqueIndex("dm_threads_pair_idx").on(table.profileAId, table.profileBId),
+    uniqueIndex("invite_codes_code_idx").on(table.code),
+    index("invite_codes_creator_idx").on(table.createdByProfileId),
   ],
 );
 
-export const dmMessages = pgTable(
-  "dm_messages",
+export const blocks = pgTable(
+  "blocks",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    threadId: uuid("thread_id")
+    blockerProfileId: uuid("blocker_profile_id")
       .notNull()
-      .references(() => dmThreads.id, { onDelete: "cascade" }),
-    senderProfileId: uuid("sender_profile_id").references(() => profiles.id, {
-      onDelete: "set null",
-    }),
-    body: text("body").notNull(),
-    kind: text("kind").notNull().default("human"),
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    blockedProfileId: uuid("blocked_profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
   },
-  (table) => [index("dm_messages_thread_idx").on(table.threadId)],
+  (table) => [
+    uniqueIndex("blocks_pair_idx").on(
+      table.blockerProfileId,
+      table.blockedProfileId,
+    ),
+    index("blocks_blocker_idx").on(table.blockerProfileId),
+    index("blocks_blocked_idx").on(table.blockedProfileId),
+  ],
 );
 
-export type IntroThread = typeof introThreads.$inferSelect;
-export type IntroMessage = typeof introMessages.$inferSelect;
+export type PersonaEmbedding = typeof personaEmbeddings.$inferSelect;
+export type DiscoveryCandidate = typeof discoveryCandidates.$inferSelect;
+export type Recommendation = typeof recommendations.$inferSelect;
+export type AiUsage = typeof aiUsage.$inferSelect;
 export type CroxaneChatMessage = typeof croxaneChatMessages.$inferSelect;
-export type DmThread = typeof dmThreads.$inferSelect;
-export type DmMessage = typeof dmMessages.$inferSelect;
+export type InviteCode = typeof inviteCodes.$inferSelect;
+export type Block = typeof blocks.$inferSelect;

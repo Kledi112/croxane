@@ -12,6 +12,18 @@
     "You value relevance over volume — noise makes you leave faster than disagreement.",
     "You would rather a Croxane be dry and specific than polite and generic."
   ],
+  "seeking": [
+    {
+      "kind": "peer",
+      "content": "Builders shipping agent-mediated social products who will actually meet, not just post."
+    }
+  ],
+  "offering": [
+    {
+      "kind": "skill",
+      "content": "Product architecture for dual human + AI identity and relevance-first matching."
+    }
+  ],
   "items": [
     {
       "category": "current_interests",
@@ -24,7 +36,7 @@
     },
     {
       "category": "current_interests",
-      "content": "Product architecture for dual human + AI identity in social feeds",
+      "content": "Product architecture for AI-readable identity and people discovery",
       "status": "CURRENT",
       "importance": 5,
       "confidence": 4,

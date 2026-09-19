@@ -1,6 +1,6 @@
 "use server";
 
-import { desc, eq, or, asc } from "drizzle-orm";
+import { desc, eq, asc } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -8,23 +8,12 @@ import { requireActor } from "@/lib/session";
 import {
   activityEvents,
   croxaneChatMessages,
-  croxaneMeetings,
   personas,
   personaItems,
+  projects,
   recommendations,
 } from "@db/schema";
-import {
-  AIError,
-  assertBudget,
-  getAI,
-  recordUsage,
-} from "@/lib/ai";
-import {
-  CREDIT_COSTS,
-  InsufficientTokensError,
-  refundTokens,
-  spendTokens,
-} from "@/lib/credits";
+import { AIError, assertBudget, getAI, recordUsage } from "@/lib/ai";
 
 export type AskResult =
   | { ok: true; reply: string }
@@ -66,15 +55,6 @@ export async function askCroxaneAction(
   }
 
   try {
-    await spendTokens(actor.profile.id, CREDIT_COSTS.ask, "ask");
-  } catch (error) {
-    if (error instanceof InsufficientTokensError) {
-      return { ok: false, error: error.message };
-    }
-    throw error;
-  }
-
-  try {
     await assertBudget(actor.profile.id, "ask");
 
     const [persona] = await db
@@ -90,21 +70,11 @@ export async function askCroxaneAction(
           .where(eq(personaItems.personaId, persona.id))
       : [];
 
-    const meetings = await db
-      .select({
-        humanSummary: croxaneMeetings.humanSummary,
-        mutualInterest: croxaneMeetings.mutualInterest,
-        status: croxaneMeetings.status,
-      })
-      .from(croxaneMeetings)
-      .where(
-        or(
-          eq(croxaneMeetings.initiatorProfileId, actor.profile.id),
-          eq(croxaneMeetings.targetProfileId, actor.profile.id),
-        ),
-      )
-      .orderBy(desc(croxaneMeetings.createdAt))
-      .limit(5);
+    const projectRows = await db
+      .select()
+      .from(projects)
+      .where(eq(projects.profileId, actor.profile.id))
+      .limit(10);
 
     const pendingRecs = await db
       .select({ status: recommendations.status })
@@ -121,10 +91,10 @@ export async function askCroxaneAction(
 
     const historyChrono = [...history].reverse();
 
-    const meetingBlurb = meetings
+    const projectBlurb = projectRows
       .map(
-        (m) =>
-          `- (${m.status}${m.mutualInterest ? ", mutual" : ""}) ${m.humanSummary || "(no summary)"}`,
+        (p) =>
+          `- ${p.title} (${p.type}/${p.status}): ${(p.description || "").slice(0, 200)}`,
       )
       .join("\n")
       .slice(0, 1500);
@@ -134,17 +104,19 @@ export async function askCroxaneAction(
       .join("\n")
       .slice(0, 2000);
 
-    const prompt = `You are the owner's Croxane — their AI representative on Croxane. Speak as the Croxane, never pretend to be the human. Be concise, specific, and honest. Do not invent facts. Do not disclose other people's PRIVATE persona data (you only know public meeting summaries about others).
+    const prompt = `You are the owner's Croxane — their AI-readable identity on Croxane. Speak as the Croxane, never pretend to be the human. Be concise, specific, and honest. Do not invent facts. Help the owner refine who they are, what they're building, and what they want to be found for.
 
 OWNER: ${actor.profile.displayName} (@${actor.profile.username})
+HEADLINE: ${actor.profile.headline || "(none)"}
+FIND ME FOR: ${actor.profile.findMeFor || "(none)"}
 
-PERSONA (owner-only context; may include PRIVATE — use carefully, never leak to others):
+PERSONA (owner-only; may include PRIVATE):
 ${packAllItems(items) || "(no persona items)"}
 
-RECENT CROXANE MEETINGS:
-${meetingBlurb || "(none)"}
+PROJECTS:
+${projectBlurb || "(none)"}
 
-PENDING RECOMMENDATIONS: ${pendingCount}
+PENDING SEARCH MATCHES: ${pendingCount}
 
 RECENT CHAT:
 ${historyBlurb || "(none)"}
@@ -152,7 +124,7 @@ ${historyBlurb || "(none)"}
 OWNER MESSAGE:
 """${parsed.data.message}"""
 
-Reply as plain text (not JSON), 2–8 short sentences. If suggesting people to meet, ground it in meetings/recommendations above.`;
+Reply as plain text (not JSON), 2–8 short sentences.`;
 
     const ai = getAI();
     const completion = await ai.completeJson(
@@ -208,12 +180,8 @@ Return JSON only: {"reply":"your answer as Croxane"}`,
     revalidatePath("/croxane");
     revalidatePath("/croxane/ask");
     revalidatePath("/activity");
-    revalidatePath("/credits");
     return { ok: true, reply };
   } catch (error) {
-    await refundTokens(actor.profile.id, CREDIT_COSTS.ask, {
-      forReason: "ask",
-    });
     if (error instanceof AIError) {
       return { ok: false, error: error.message };
     }

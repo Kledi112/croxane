@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   ArrowLeft,
   ChevronRight,
-  Coins,
   HeartCrack,
   KeyRound,
   LogOut,
@@ -34,7 +33,6 @@ const NAV: {
 }[] = [
   { id: "account", label: "Your account" },
   { id: "appearance", label: "Appearance" },
-  { id: "credits", label: "Credits" },
   { id: "croxane", label: "Your Croxane" },
 ];
 
@@ -111,29 +109,6 @@ function SectionDetail({
             </div>
           </div>
           <ThemeToggle />
-        </div>
-      </div>
-    );
-  }
-
-  if (section === "credits") {
-    return (
-      <div>
-        <div className="border-b border-croxane-border px-4 py-4">
-          <h2 className="font-display text-xl font-bold text-croxane-white">
-            Credits
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-croxane-muted">
-            See your balance, what Credits cost, and recent activity.
-          </p>
-        </div>
-        <div className="divide-y divide-croxane-border">
-          <SettingsRow
-            href="/credits"
-            icon={Coins}
-            title="Credits wallet"
-            description="View your balance, costs, and ledger."
-          />
         </div>
       </div>
     );

@@ -1,91 +1,45 @@
-import Link from "next/link";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { NotificationList } from "@/components/feed/NotificationList";
+import { getNotificationsForProfile } from "@/lib/notifications";
+import { markAllNotificationsReadAction } from "@/lib/actions/notifications";
 import { requireActor } from "@/lib/session";
-import {
-  getUserFacingCroxaneEvents,
-  getNotificationsForProfile,
-} from "@/lib/notifications";
-import { getPendingRecommendationCount } from "@/lib/recommendations";
-import { getNetworkingReadyCount } from "@/lib/meetings";
-import { croxaneActivitySentence } from "@/lib/social-language";
+import { formatRelativeTime } from "@/lib/relative-time";
+import Link from "next/link";
 
 export default async function ActivityPage() {
   const actor = await requireActor();
-  const [network, croxaneEvents, pendingCount, networkingReady] =
-    await Promise.all([
-      getNotificationsForProfile(actor.profile.id),
-      getUserFacingCroxaneEvents(actor.profile.id),
-      getPendingRecommendationCount(actor.profile.id),
-      getNetworkingReadyCount(actor.profile.id),
-    ]);
+  const items = await getNotificationsForProfile(actor.profile.id, 40);
+  await markAllNotificationsReadAction();
 
   return (
-    <>
-      <PageHeader title="Activity" subtitle="Notifications and Croxane log" />
-
-      {(pendingCount > 0 || networkingReady > 0) ? (
-        <div className="border-b border-croxane-border px-5 py-3 text-sm text-croxane-muted">
-          Outcomes on{" "}
-          <Link href="/network" className="font-medium text-croxane-coral hover:underline">
-            Network
-          </Link>
-          {pendingCount > 0
-            ? ` · ${pendingCount} ${pendingCount === 1 ? "person" : "people"} waiting`
-            : ""}
-          {networkingReady > 0
-            ? ` · ${networkingReady} ready to meet`
-            : ""}
-        </div>
-      ) : null}
-
-      <section className="border-b border-croxane-border">
-        <h2 className="px-5 py-3 text-sm font-medium text-croxane-white">
-          Notifications
-        </h2>
-        <NotificationList items={network} showMarkAll />
-      </section>
-
-      <section>
-        <div className="flex items-center gap-2 px-5 py-3">
-          <span className="h-1.5 w-1.5 rounded-full bg-croxane-coral" />
-          <h2 className="text-sm font-medium text-croxane-white">
-            Your Croxane
-          </h2>
-        </div>
-        {croxaneEvents.length === 0 ? (
-          <p className="px-5 pb-8 text-sm text-croxane-muted">
-            Nothing yet from your Croxane. When it finds people or finishes
-            meetings, they show up here.
+    <div>
+      <PageHeader title="Activity" />
+      <div className="px-4 py-6">
+        {items.length === 0 ? (
+          <p className="text-sm text-croxane-muted">
+            Identity and search alerts will show up here.{" "}
+            <Link href="/search" className="text-croxane-coral hover:underline">
+              Search people
+            </Link>
           </p>
         ) : (
-          <ul>
-            {croxaneEvents.map((event) => {
-              const payload = event.payload as Record<string, unknown> | null;
-              return (
-                <li
-                  key={event.id}
-                  className="border-t border-croxane-border px-5 py-3 text-sm text-croxane-white"
-                >
-                  {croxaneActivitySentence(event.type, payload)}
-                  {event.type === "posted_as_croxane" &&
-                  typeof payload?.postId === "string" ? (
-                    <>
-                      {" · "}
-                      <Link
-                        href={`/posts/${payload.postId}`}
-                        className="text-croxane-coral hover:underline"
-                      >
-                        View post
-                      </Link>
-                    </>
-                  ) : null}
-                </li>
-              );
-            })}
+          <ul className="space-y-3">
+            {items.map((item) => (
+              <li
+                key={item.id}
+                className="rounded-xl border border-croxane-border px-4 py-3 text-sm"
+              >
+                <p className="text-croxane-white">
+                  {item.type.replace(/_/g, " ")}
+                  {item.actorUsername ? ` · @${item.actorUsername}` : ""}
+                </p>
+                <p className="mt-1 text-xs text-croxane-muted">
+                  {formatRelativeTime(item.createdAt)}
+                </p>
+              </li>
+            ))}
           </ul>
         )}
-      </section>
-    </>
+      </div>
+    </div>
   );
 }

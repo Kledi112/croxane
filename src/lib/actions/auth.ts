@@ -21,6 +21,8 @@ export async function signupAction(
     password: formData.get("password"),
     username: formData.get("username"),
     displayName: formData.get("displayName"),
+    from: formData.get("from") || "",
+    inviteCode: formData.get("inviteCode") || "",
   });
 
   if (!parsed.success) {
@@ -30,8 +32,52 @@ export async function signupAction(
     };
   }
 
-  const { email, password, username, displayName } = parsed.data;
+  const { email, password, username, displayName, from, inviteCode } =
+    parsed.data;
+  const nextRaw = String(formData.get("next") || "").trim();
+  const redirectTo = safeInternalPath(nextRaw) || "/welcome";
   const normalizedEmail = email.toLowerCase();
+
+  const {
+    COHORT_CAP,
+    findInviterByUsername,
+    isInviteOnly,
+    markInviteUsed,
+    redeemInviteCode,
+    userCount,
+  } = await import("@/lib/invite");
+
+  const existingUsers = await userCount();
+  let invitedByProfileId: string | null = null;
+  let redeemedCodeId: string | null = null;
+
+  if (existingUsers >= COHORT_CAP) {
+    return {
+      ok: false,
+      error: `This cohort is full (${COHORT_CAP}). Ask for a later invite.`,
+    };
+  }
+
+  if (isInviteOnly() && existingUsers > 0) {
+    const codeRow = inviteCode
+      ? await redeemInviteCode(inviteCode)
+      : null;
+    const inviter = from ? await findInviterByUsername(from) : null;
+    if (codeRow) {
+      invitedByProfileId = codeRow.createdByProfileId;
+      redeemedCodeId = codeRow.id;
+    } else if (inviter) {
+      invitedByProfileId = inviter.id;
+    } else {
+      return {
+        ok: false,
+        error: "Croxane is invite-only. Use an invite link or code.",
+      };
+    }
+  } else if (from) {
+    const inviter = await findInviterByUsername(from);
+    invitedByProfileId = inviter?.id ?? null;
+  }
 
   const [existingEmail] = await db
     .select({ id: users.id })
@@ -68,12 +114,16 @@ export async function signupAction(
       return { ok: false, error: "Could not create account" };
     }
 
+    const croxanePublicId = `crx_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
+
     const [profile] = await db
       .insert(profiles)
       .values({
         userId: user.id,
+        croxaneId: croxanePublicId,
         username,
         displayName,
+        invitedByProfileId,
       })
       .returning();
 
@@ -87,6 +137,10 @@ export async function signupAction(
       autonomyMode: "assisted",
       status: "inactive",
     });
+
+    if (redeemedCodeId) {
+      await markInviteUsed(redeemedCodeId);
+    }
   } catch {
     return { ok: false, error: "Could not create account. Please try again." };
   }
@@ -95,7 +149,7 @@ export async function signupAction(
     await signIn("credentials", {
       email: normalizedEmail,
       password,
-      redirectTo: "/welcome",
+      redirectTo,
     });
   } catch (error) {
     if (error instanceof AuthError) {
@@ -127,10 +181,12 @@ export async function loginAction(
   }
 
   try {
+    const callbackRaw = String(formData.get("callbackUrl") || "").trim();
+    const redirectTo = safeInternalPath(callbackRaw) || "/home";
     await signIn("credentials", {
       email: parsed.data.email.toLowerCase(),
       password: parsed.data.password,
-      redirectTo: "/home",
+      redirectTo,
     });
   } catch (error) {
     if (error instanceof AuthError) {
@@ -140,6 +196,12 @@ export async function loginAction(
   }
 
   return { ok: true };
+}
+
+function safeInternalPath(value: string): string | null {
+  if (!value.startsWith("/") || value.startsWith("//")) return null;
+  if (value.includes("://")) return null;
+  return value.slice(0, 500);
 }
 
 export async function logoutAction() {

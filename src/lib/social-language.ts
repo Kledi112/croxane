@@ -122,22 +122,12 @@ export function notificationLabel(input: {
 }): string {
   const who = input.actorDisplayName;
   switch (input.type) {
-    case "follow":
-      return `${who} followed you`;
-    case "like":
-      return `${who} liked your post`;
-    case "reply":
-      return `${who} replied to your post`;
-    case "repost":
-      return `${who} reposted your post`;
     case "recommendation":
       return `Your Croxane thinks you should meet ${who}`;
-    case "a2a_meeting":
-      return `Your Croxanes met about you and ${who}`;
-    case "intro_message":
-      return `${who} sent an intro message`;
-    case "dm_message":
-      return `${who} sent you an encrypted message`;
+    case "identity_stale":
+      return "Your identity passport may need a refresh";
+    case "profile_view":
+      return `${who} viewed your profile`;
     default:
       return `${who} interacted with you`;
   }

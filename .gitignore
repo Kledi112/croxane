@@ -33,6 +33,9 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# real cohort passports (never commit other people's context)
+/docs/samples/builder_cohort.json
+
 # vercel
 .vercel
 

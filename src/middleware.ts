@@ -9,18 +9,12 @@ const protectedPrefixes = [
   "/croxane",
   "/onboarding",
   "/welcome",
-  "/connections",
-  "/network",
-  "/messages",
-  "/profile",
-  "/posts",
-  "/tokens",
-  "/credits",
   "/settings",
+  "/cohort",
 ];
 
 export async function middleware(req: NextRequest) {
-  const { pathname } = req.nextUrl;
+  const { pathname, search } = req.nextUrl;
   const token = await getToken({
     req,
     secret: process.env.AUTH_SECRET,
@@ -32,7 +26,7 @@ export async function middleware(req: NextRequest) {
 
   if (isProtected && !token) {
     const loginUrl = new URL("/login", req.nextUrl.origin);
-    loginUrl.searchParams.set("callbackUrl", pathname);
+    loginUrl.searchParams.set("callbackUrl", `${pathname}${search}`);
     return NextResponse.redirect(loginUrl);
   }
 
@@ -51,15 +45,8 @@ export const config = {
     "/croxane/:path*",
     "/onboarding/:path*",
     "/welcome/:path*",
-    "/connections/:path*",
-    "/network/:path*",
-    "/messages/:path*",
-    "/api/messages/:path*",
-    "/profile/:path*",
-    "/posts/:path*",
-    "/tokens/:path*",
-    "/credits/:path*",
     "/settings/:path*",
+    "/cohort/:path*",
     "/login",
     "/signup",
   ],

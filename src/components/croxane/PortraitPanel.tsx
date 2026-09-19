@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { generatePortraitAction } from "@/lib/actions/portrait";
-import { CREDIT_COSTS } from "@/lib/credits-catalog";
 
 type PortraitPanelProps = {
   title?: string;
@@ -86,7 +85,7 @@ export function PortraitPanel({
       ) : null}
       {showGenerate ? (
         <p className="mt-2 text-xs text-croxane-muted">
-          Costs {CREDIT_COSTS.portrait} Credits
+          Generated from your Passport portrait_spec
         </p>
       ) : null}
       {error ? (

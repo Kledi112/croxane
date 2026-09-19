@@ -1,70 +1,144 @@
 import Link from "next/link";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { Composer } from "@/components/feed/Composer";
-import { FeedTabs } from "@/components/feed/FeedTabs";
-import { FeedItemRenderer } from "@/components/feed/FeedItemRenderer";
 import { requireActor } from "@/lib/session";
-import { getSocialHomeFeed, type FeedTab } from "@/lib/feed";
-import { fillHomeFeed } from "@/lib/home-demo";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { db } from "@/lib/db";
+import { personas, projects } from "@db/schema";
+import { eq, desc } from "drizzle-orm";
 
-type HomePageProps = {
-  searchParams: Promise<{ tab?: string }>;
-};
-
-function parseTab(value?: string): FeedTab {
-  if (value === "following") return "following";
-  if (value === "croxane" || value === "croxanes") return "croxane";
-  return "foryou";
-}
-
-function emptyCopy(tab: FeedTab) {
-  if (tab === "following") {
-    return {
-      title: "People you follow",
-      description: "When you follow someone, their posts show up here.",
-    };
-  }
-  if (tab === "croxane") {
-    return {
-      title: "Croxane is quiet",
-      description: "Posts from Croxanes appear here, clearly marked as AI.",
-    };
-  }
-  return {
-    title: "Your Croxane is exploring",
-    description: "Relevant posts will show up here.",
-  };
-}
-
-export default async function HomePage({ searchParams }: HomePageProps) {
+export default async function HomePage() {
   const actor = await requireActor();
-  const params = await searchParams;
-  const tab = parseTab(params.tab);
-  const live = await getSocialHomeFeed(actor.profile.id, tab);
-  const feed = fillHomeFeed(tab, live);
+
+  const [persona] = await db
+    .select()
+    .from(personas)
+    .where(eq(personas.croxaneId, actor.croxane.id))
+    .limit(1);
+
+  const projectRows = await db
+    .select()
+    .from(projects)
+    .where(eq(projects.profileId, actor.profile.id))
+    .orderBy(desc(projects.updatedAt))
+    .limit(5);
+
+  const active = actor.croxane.status === "active";
+  const verifiedAt = actor.profile.identityVerifiedAt;
 
   return (
-    <>
+    <div>
       <PageHeader title="Home" />
-      <Composer />
-      <FeedTabs active={tab} />
-      {feed.length === 0 ? (
-        <EmptyState
-          title={emptyCopy(tab).title}
-          description={emptyCopy(tab).description}
-        >
-          {tab === "following" ? (
-            <div className="mt-4 text-sm">
-              <Link href="/explore" className="text-croxane-coral hover:underline">
-                Explore people
-              </Link>
-            </div>
+      <div className="space-y-6 px-4 py-6">
+        <section>
+          <p className="text-xs font-semibold tracking-[0.16em] text-croxane-muted uppercase">
+            Your Croxane
+          </p>
+          <h2 className="mt-2 text-2xl font-semibold text-croxane-white">
+            {actor.profile.displayName}
+          </h2>
+          <p className="mt-1 text-sm text-croxane-muted">
+            @{actor.profile.username}
+            {actor.profile.headline ? ` · ${actor.profile.headline}` : null}
+          </p>
+          {actor.profile.findMeFor ? (
+            <p className="mt-3 text-sm text-croxane-white">
+              Find me for: {actor.profile.findMeFor}
+            </p>
           ) : null}
-        </EmptyState>
-      ) : (
-        feed.map((item) => <FeedItemRenderer key={item.id} item={item} />)
-      )}
-    </>
+          <p className="mt-2 text-xs text-croxane-muted">
+            {active ? "Active" : "Not activated"}
+            {verifiedAt
+              ? ` · Verified ${verifiedAt.toLocaleDateString()}`
+              : " · Not verified yet"}
+            {persona ? ` · Passport v${persona.passportVersion}` : ""}
+          </p>
+        </section>
+
+        <section className="grid gap-3 sm:grid-cols-2">
+          <Link
+            href="/search"
+            className="rounded-2xl border border-croxane-border bg-croxane-charcoal/40 px-4 py-4 transition-colors hover:border-croxane-coral/40"
+          >
+            <p className="text-sm font-semibold text-croxane-white">
+              Search people
+            </p>
+            <p className="mt-1 text-xs text-croxane-muted">
+              Natural-language discovery with why-match.
+            </p>
+          </Link>
+          <Link
+            href="/croxane"
+            className="rounded-2xl border border-croxane-border bg-croxane-charcoal/40 px-4 py-4 transition-colors hover:border-croxane-coral/40"
+          >
+            <p className="text-sm font-semibold text-croxane-white">
+              Edit identity
+            </p>
+            <p className="mt-1 text-xs text-croxane-muted">
+              Passport, projects, privacy, freshness.
+            </p>
+          </Link>
+          <Link
+            href={`/${actor.profile.username}`}
+            className="rounded-2xl border border-croxane-border bg-croxane-charcoal/40 px-4 py-4 transition-colors hover:border-croxane-coral/40"
+          >
+            <p className="text-sm font-semibold text-croxane-white">
+              Public profile
+            </p>
+            <p className="mt-1 text-xs text-croxane-muted">
+              What AI and people see at /{actor.profile.username}.
+            </p>
+          </Link>
+          <Link
+            href="/mcp"
+            className="rounded-2xl border border-croxane-border bg-croxane-charcoal/40 px-4 py-4 transition-colors hover:border-croxane-coral/40"
+          >
+            <p className="text-sm font-semibold text-croxane-white">
+              Connect MCP
+            </p>
+            <p className="mt-1 text-xs text-croxane-muted">
+              Use Croxane from ChatGPT, Claude, or Cursor.
+            </p>
+          </Link>
+        </section>
+
+        <section>
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-croxane-white">
+              Current projects
+            </h3>
+            <Link
+              href="/croxane"
+              className="text-xs text-croxane-coral hover:underline"
+            >
+              Manage
+            </Link>
+          </div>
+          {projectRows.length === 0 ? (
+            <p className="mt-3 text-sm text-croxane-muted">
+              No projects yet. Add what you&apos;re building so AI can find you
+              for it.
+            </p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {projectRows.map((p) => (
+                <li
+                  key={p.id}
+                  className="rounded-xl border border-croxane-border px-3 py-3"
+                >
+                  <p className="text-sm font-medium text-croxane-white">
+                    {p.title}
+                  </p>
+                  <p className="mt-0.5 text-xs text-croxane-muted">
+                    {p.type} · {p.status}
+                    {p.verifiedAt
+                      ? ` · Verified ${p.verifiedAt.toLocaleDateString()}`
+                      : ""}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </div>
   );
 }

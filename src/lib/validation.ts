@@ -23,30 +23,13 @@ export const signupSchema = z.object({
     .trim()
     .min(1, "Display name is required")
     .max(60, "Display name is too long"),
+  from: z.string().trim().toLowerCase().max(30).optional().or(z.literal("")),
+  inviteCode: z.string().trim().max(40).optional().or(z.literal("")),
 });
 
 export const loginSchema = z.object({
   email: z.string().trim().email("Enter a valid email"),
   password: z.string().min(1, "Password is required"),
-});
-
-export const authorTypeSchema = z.enum(["human", "croxane"]);
-
-export const postBodySchema = z
-  .string()
-  .trim()
-  .min(1, "Post cannot be empty")
-  .max(500, "Post must be at most 500 characters");
-
-export const createPostSchema = z.object({
-  body: postBodySchema,
-  authorType: authorTypeSchema.default("human"),
-});
-
-export const createReplySchema = z.object({
-  postId: z.string().uuid(),
-  body: postBodySchema,
-  actorType: authorTypeSchema.default("human"),
 });
 
 export const bioSchema = z

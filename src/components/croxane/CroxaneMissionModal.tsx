@@ -4,15 +4,6 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { runDiscoveryAction } from "@/lib/actions/discovery";
 
-const MISSIONS = [
-  { id: "people", label: "Find people" },
-  { id: "need", label: "Find something I need" },
-  { id: "collective", label: "Ask the Collective" },
-  { id: "explore", label: "Explore for me" },
-] as const;
-
-type MissionId = (typeof MISSIONS)[number]["id"];
-
 type CroxaneMissionModalProps = {
   open: boolean;
   onClose: () => void;
@@ -27,7 +18,6 @@ export function CroxaneMissionModal({
   hasPersona,
 }: CroxaneMissionModalProps) {
   const router = useRouter();
-  const [mission, setMission] = useState<MissionId>("people");
   const [custom, setCustom] = useState("");
   const [pending, startTransition] = useTransition();
   const [done, setDone] = useState<string | null>(null);
@@ -46,44 +36,28 @@ export function CroxaneMissionModal({
     setError(null);
     const note = custom.trim();
 
-    if (mission === "people") {
-      if (!croxaneActive || !hasPersona) {
-        setDone(
-          "Your Croxane will look for people as soon as it has enough context. You can keep going — it works quietly in the background too.",
-        );
-        return;
-      }
-      startTransition(async () => {
-        const result = await runDiscoveryAction(note || "Find people worth knowing");
-        if (!result.ok) {
-          setError(result.error);
-          return;
-        }
-        setDone(
-          result.recommendations > 0
-            ? `Your Croxane is back with ${result.recommendations} ${result.recommendations === 1 ? "find" : "finds"}.`
-            : "Your Croxane looked around. It will keep exploring.",
-        );
-        router.refresh();
-      });
-      return;
-    }
-
-    if (mission === "explore") {
-      setDone("Your Croxane is exploring. Fresh posts and people are on Explore.");
-      return;
-    }
-
-    if (mission === "collective") {
+    if (!croxaneActive || !hasPersona) {
       setDone(
-        "Your Croxane is asking the Collective. Insights will show up under Your Croxane when they’re ready.",
+        "Activate your Croxane and import a Persona first. It cannot look until it has your context.",
       );
       return;
     }
 
-    setDone(
-      "Your Croxane is looking for what you need. It will bring something back here.",
-    );
+    startTransition(async () => {
+      const result = await runDiscoveryAction(
+        note || "Find builders worth talking to about current work",
+      );
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setDone(
+        result.recommendations > 0
+          ? `Your Croxane is back with ${result.recommendations} ${result.recommendations === 1 ? "person" : "people"} and a why-match for each.`
+          : "Your Croxane looked. It did not find a specific enough why-match yet.",
+      );
+      router.refresh();
+    });
   }
 
   return (
@@ -104,24 +78,24 @@ export function CroxaneMissionModal({
               id="croxane-mission-title"
               className="font-display text-xl font-semibold text-croxane-white"
             >
-              Your Croxane is on it
+              {done.includes("did not find")
+                ? "Nothing specific enough"
+                : "Your Croxane looked"}
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-croxane-muted">
               {done}
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
-              {mission === "explore" ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    close();
-                    router.push("/explore");
-                  }}
-                  className="rounded-lg bg-croxane-coral px-4 py-2.5 text-sm font-semibold text-croxane-on-coral"
-                >
-                  Open Explore
-                </button>
-              ) : null}
+              <button
+                type="button"
+                onClick={() => {
+                  close();
+                  router.push("/home");
+                }}
+                className="rounded-lg bg-croxane-coral px-4 py-2.5 text-sm font-semibold text-croxane-on-coral"
+              >
+                Open Home
+              </button>
               <button
                 type="button"
                 onClick={close}
@@ -140,35 +114,17 @@ export function CroxaneMissionModal({
               Put your Croxane to work
             </h3>
             <p className="mt-1 text-sm text-croxane-muted">
-              It already looks while you&apos;re away. Give it a mission if you
-              want it to look for something now.
+              Find people from current work — collaborators, not an audience.
             </p>
 
-            <div className="mt-4 flex flex-wrap gap-2">
-              {MISSIONS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setMission(item.id)}
-                  className={`rounded-lg border px-3 py-1.5 text-xs ${
-                    mission === item.id
-                      ? "border-croxane-coral text-croxane-coral"
-                      : "border-croxane-border text-croxane-muted hover:text-croxane-white"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-
             <label className="mt-4 block text-xs text-croxane-muted">
-              What should your Croxane look for?
+              Who should it look for? (optional)
               <textarea
                 value={custom}
                 onChange={(e) => setCustom(e.target.value)}
                 rows={3}
                 maxLength={500}
-                placeholder="Type it in your own words…"
+                placeholder="e.g. a technical cofounder who has shipped consumer AI…"
                 className="mt-1 w-full resize-none rounded-lg border border-croxane-border bg-croxane-black/50 px-3 py-2 text-sm text-croxane-white placeholder:text-croxane-muted"
               />
             </label>
@@ -186,7 +142,7 @@ export function CroxaneMissionModal({
                 onClick={onSend}
                 className="rounded-lg bg-croxane-coral px-4 py-2.5 text-sm font-semibold text-croxane-on-coral disabled:opacity-50"
               >
-                {pending ? "Looking…" : "Give it this mission"}
+                {pending ? "Looking…" : "Find people"}
               </button>
               <button
                 type="button"

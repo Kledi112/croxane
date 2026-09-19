@@ -2,14 +2,21 @@ import { AuthShell } from "@/components/auth/AuthShell";
 import { LoginForm } from "@/components/auth/AuthForms";
 import "@/app/landing.css";
 
-export default function LoginPage() {
+type Props = {
+  searchParams: Promise<{ callbackUrl?: string }>;
+};
+
+export default async function LoginPage({ searchParams }: Props) {
+  const params = await searchParams;
+  const callbackUrl = params.callbackUrl || "/home";
+
   return (
     <AuthShell
       title="Sign in"
-      subcopy="Welcome back to the network."
-      asideLines={["My AI knows me.", "Yours knows you."]}
+      subcopy="Continue to your AI-readable identity."
+      asideLines={["Be understood.", "Be discovered."]}
     >
-      <LoginForm />
+      <LoginForm callbackUrl={callbackUrl} />
     </AuthShell>
   );
 }

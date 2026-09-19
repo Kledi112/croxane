@@ -24,7 +24,8 @@ export function PutCroxaneToWork({
         Put my Croxane to work
       </button>
       <p className="mt-2 text-xs text-croxane-muted">
-        It discovers in the background — or you can give it a mission.
+        Discover people from current work with a why-match. It will not invent
+        results.
       </p>
       <CroxaneMissionModal
         open={open}

@@ -6,7 +6,6 @@ import {
   getUnreadNotificationCount,
 } from "@/lib/notifications";
 import { getPendingRecommendationCount } from "@/lib/recommendations";
-import { getNetworkingReadyCount } from "@/lib/meetings";
 
 export async function GET() {
   const actor = await getOptionalActor();
@@ -14,24 +13,18 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const [
-    unread,
-    latest,
-    croxaneEvents,
-    pendingRecommendations,
-    networkingReady,
-  ] = await Promise.all([
-    getUnreadNotificationCount(actor.profile.id),
-    getNotificationsForProfile(actor.profile.id, 5),
-    getUserFacingCroxaneEvents(actor.profile.id, 5),
-    getPendingRecommendationCount(actor.profile.id),
-    getNetworkingReadyCount(actor.profile.id),
-  ]);
+  const [unread, latest, croxaneEvents, pendingRecommendations] =
+    await Promise.all([
+      getUnreadNotificationCount(actor.profile.id),
+      getNotificationsForProfile(actor.profile.id, 5),
+      getUserFacingCroxaneEvents(actor.profile.id, 5),
+      getPendingRecommendationCount(actor.profile.id),
+    ]);
 
   return NextResponse.json({
     unread,
     pendingRecommendations,
-    networkingReady,
+    networkingReady: 0,
     latest: latest.map((item) => ({
       ...item,
       createdAt: item.createdAt.toISOString(),

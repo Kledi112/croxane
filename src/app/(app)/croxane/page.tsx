@@ -5,6 +5,8 @@ import { PersonaEditor } from "@/components/croxane/PersonaEditor";
 import { PutCroxaneToWork } from "@/components/croxane/PutCroxaneToWork";
 import { PortraitPanel } from "@/components/croxane/PortraitPanel";
 import { CroxaneInterestChips } from "@/components/croxane/CroxaneInterestChips";
+import { ActivationChecklist } from "@/components/croxane/ActivationChecklist";
+import { IdentityProjectsEditor } from "@/components/croxane/IdentityProjectsEditor";
 import { requireActor } from "@/lib/session";
 import {
   getPersonaByCroxaneId,
@@ -14,8 +16,11 @@ import {
   getLastDiscoveryEvent,
   getPendingRecommendationCount,
 } from "@/lib/recommendations";
-import { getNetworkingReadyCount } from "@/lib/meetings";
+import { isOperatorUsername } from "@/lib/invite";
 import type { PersonaItem } from "@db/schema";
+import { db } from "@/lib/db";
+import { projects } from "@db/schema";
+import { eq, desc } from "drizzle-orm";
 
 function croxaneVoiceLine(input: {
   active: boolean;
@@ -65,10 +70,14 @@ export default async function MyCroxanePage() {
   const persona = await getPersonaByCroxaneId(actor.croxane.id);
   const items = persona ? await getPersonaItems(persona.id) : [];
 
-  const [lastDiscovery, pendingCount, networkingReady] = await Promise.all([
+  const [lastDiscovery, pendingCount, projectRows] = await Promise.all([
     getLastDiscoveryEvent(actor.profile.id),
     getPendingRecommendationCount(actor.profile.id),
-    getNetworkingReadyCount(actor.profile.id),
+    db
+      .select()
+      .from(projects)
+      .where(eq(projects.profileId, actor.profile.id))
+      .orderBy(desc(projects.updatedAt)),
   ]);
 
   const portrait = persona?.portraitSpec as
@@ -89,6 +98,27 @@ export default async function MyCroxanePage() {
   return (
     <>
       <PageHeader title="My Croxane" subtitle={`@${handle}`} />
+      {isOperatorUsername(actor.profile.username) ? (
+        <p className="border-b border-croxane-border px-5 py-3 text-sm">
+          <Link href="/cohort" className="text-croxane-coral hover:underline">
+            Cohort metrics →
+          </Link>
+        </p>
+      ) : null}
+
+      <ActivationChecklist
+        croxane={actor.croxane}
+        persona={persona}
+        profileId={actor.profile.id}
+      />
+
+      <IdentityProjectsEditor
+        headline={actor.profile.headline}
+        findMeFor={actor.profile.findMeFor}
+        location={actor.profile.location}
+        identityVerifiedAt={actor.profile.identityVerifiedAt}
+        projects={projectRows}
+      />
 
       <section className="border-b border-croxane-border px-5 py-8">
         <div className="flex flex-wrap items-center gap-2">
@@ -133,23 +163,16 @@ export default async function MyCroxanePage() {
 
       <CroxaneInterestChips items={items} />
 
-      {(pendingCount > 0 || networkingReady > 0) ? (
+      {pendingCount > 0 ? (
         <section className="border-b border-croxane-border px-5 py-5">
           <h2 className="text-sm font-medium text-croxane-white">Results</h2>
           <p className="mt-1 text-sm text-croxane-muted">
-            Outcomes live on Network — not duplicated here.
+            Why-matches live on Home — not duplicated here.
           </p>
           <div className="mt-3 flex flex-wrap gap-4 text-sm">
-            {pendingCount > 0 ? (
-              <Link href="/network" className="text-croxane-coral hover:underline">
-                {pendingCount} {pendingCount === 1 ? "person" : "people"} for you →
-              </Link>
-            ) : null}
-            {networkingReady > 0 ? (
-              <Link href="/network" className="text-croxane-coral hover:underline">
-                {networkingReady} ready to meet →
-              </Link>
-            ) : null}
+            <Link href="/search" className="text-croxane-coral hover:underline">
+              {pendingCount} {pendingCount === 1 ? "person" : "people"} for you →
+            </Link>
           </div>
         </section>
       ) : null}

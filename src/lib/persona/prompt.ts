@@ -2,11 +2,9 @@ export const PASSPORT_VERSION = "1";
 
 export const CROXANE_PERSONA_PROMPT = `You are helping create a CROXANE PASSPORT for me.
 
-Croxane is an AI social network. My Croxane is my AI representative — not me.
-It should understand what is relevant about me for social discovery: interests, projects, questions, goals, skills, people worth meeting, communication style, traits, values.
-
-Do NOT turn this into a personality quiz scorecard.
-Prioritize CURRENT interests, projects, and questions over abstract traits.
+Croxane is the profile I create for AI — so systems can understand who I am, what I'm doing now, and what I want to be found for.
+My Croxane is my AI-readable identity — not me.
+Prioritize CURRENT work, Find-me-for signals, seeking, and offering over abstract personality traits.
 
 This output will be pasted into Croxane. Omit sensitive material entirely — do not put it in PRIVATE items either:
 - government IDs, passwords, API keys, financial account numbers
@@ -39,9 +37,21 @@ Use this JSON shape (fill with real content about me based on what you already k
     "Strong personalized discovery 2",
     "Strong personalized discovery 3"
   ],
+  "seeking": [
+    {
+      "kind": "cofounder",
+      "content": "what I need from this person, tied to current work"
+    }
+  ],
+  "offering": [
+    {
+      "kind": "skill",
+      "content": "what I can actually offer someone else right now"
+    }
+  ],
   "items": [
     {
-      "category": "current_interests",
+      "category": "projects",
       "content": "...",
       "status": "CURRENT",
       "importance": 5,
@@ -54,10 +64,12 @@ Use this JSON shape (fill with real content about me based on what you already k
 \`\`\`
 
 Allowed category values:
-current_interests, long_term_interests, projects, questions, goals, skills,
-people_worth_meeting, social_style, traits, values, behavioral_patterns,
-attention_filter, representation, privacy, uncertainties, discoveries, other
+projects, questions, goals, current_interests, seeking, offering, skills,
+people_worth_meeting, stuck, long_term_interests, social_style, traits, values,
+behavioral_patterns, attention_filter, representation, privacy, uncertainties,
+discoveries, other
 
+Allowed seeking/offering kind values: cofounder, customer, hire, advisor, peer, skill, intro, other
 Allowed status: CURRENT, RECURRING, EMERGING, PARKED, HISTORICAL
 Allowed privacy_level: PUBLIC_SAFE, DISCOVERABLE, PRIVATE, UNCERTAIN
 importance / confidence / social_relevance: integers 1-5
@@ -70,9 +82,11 @@ DISCOVERABLE may help matching later but should not be shown publicly.
 PRIVATE is for how my Croxane should be careful socially — never for secrets or sensitive data.
 
 Include at least:
-- several current_interests / projects / questions / goals / skills
+- what I am building now (projects) and what is stuck
+- seeking (who I need: cofounder / customer / hire / advisor / peer)
+- offering (what I can give)
 - 3 discoveries (also ok as discoveries category items)
 - portrait_spec
 - representation instructions for how my Croxane should speak socially (not as me)
 
-Be specific. Avoid generic corporate AI language.`;
+Be specific. Name the actual product, problem, and next step. Avoid generic corporate AI language.`;

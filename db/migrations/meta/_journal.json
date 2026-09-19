@@ -85,6 +85,20 @@
       "when": 1789574400000,
       "tag": "0011_e2ee_dms",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1789580000000,
+      "tag": "0012_cohort_invites_blocks",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1789600000000,
+      "tag": "0013_identity_pivot",
+      "breakpoints": true
     }
   ]
 }

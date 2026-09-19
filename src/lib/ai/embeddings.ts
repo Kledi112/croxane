@@ -1,8 +1,6 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
-  posts,
-  postEmbeddings,
   personas,
   personaItems,
   personaEmbeddings,
@@ -17,53 +15,6 @@ import {
   hashPersonaPackSource,
   AIError,
 } from "@/lib/ai";
-
-/** Soft-fail embed for a post. Returns false if skipped/failed. */
-export async function embedPost(postId: string): Promise<boolean> {
-  try {
-    const [post] = await db
-      .select()
-      .from(posts)
-      .where(eq(posts.id, postId))
-      .limit(1);
-    if (!post || !post.body.trim()) return false;
-
-    await assertBudget(post.authorProfileId, "embed");
-    const ai = getAI();
-    const result = await ai.embed(post.body);
-    await recordUsage({
-      profileId: post.authorProfileId,
-      croxaneId: post.authorCroxaneId,
-      taskType: "embed",
-      model: result.model,
-    });
-
-    await db
-      .insert(postEmbeddings)
-      .values({
-        postId: post.id,
-        embedding: result.values,
-        model: result.model,
-      })
-      .onConflictDoUpdate({
-        target: postEmbeddings.postId,
-        set: {
-          embedding: result.values,
-          model: result.model,
-          createdAt: new Date(),
-        },
-      });
-
-    return true;
-  } catch (error) {
-    if (error instanceof AIError) {
-      console.warn("[embedPost]", error.code, error.message);
-    } else {
-      console.warn("[embedPost]", error);
-    }
-    return false;
-  }
-}
 
 export type EmbedPersonaResult =
   | { ok: true }

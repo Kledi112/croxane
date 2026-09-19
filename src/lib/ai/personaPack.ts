@@ -5,7 +5,10 @@ const MATCH_PRIVACY = new Set(["PUBLIC_SAFE", "DISCOVERABLE"]);
 
 /** Current context first — stronger “why now” signal than generic traits. */
 const PRIORITY_CATEGORIES = [
+  "seeking",
+  "offering",
   "projects",
+  "stuck",
   "questions",
   "goals",
   "current_interests",

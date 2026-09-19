@@ -9,10 +9,12 @@ export type RecommendationCard = {
   whyNow: string | null;
   status: string;
   createdAt: Date;
-  postId: string | null;
   targetProfileId: string;
   targetUsername: string;
   targetDisplayName: string;
+  targetHeadline: string | null;
+  targetFindMeFor: string | null;
+  targetVerifiedAt: Date | null;
 };
 
 export async function getPendingRecommendations(
@@ -27,10 +29,12 @@ export async function getPendingRecommendations(
       whyNow: recommendations.whyNow,
       status: recommendations.status,
       createdAt: recommendations.createdAt,
-      postId: recommendations.postId,
       targetProfileId: recommendations.targetProfileId,
       targetUsername: profiles.username,
       targetDisplayName: profiles.displayName,
+      targetHeadline: profiles.headline,
+      targetFindMeFor: profiles.findMeFor,
+      targetVerifiedAt: profiles.identityVerifiedAt,
     })
     .from(recommendations)
     .innerJoin(profiles, eq(recommendations.targetProfileId, profiles.id))

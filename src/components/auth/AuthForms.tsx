@@ -10,11 +10,12 @@ import {
 
 const initialState: ActionResult | null = null;
 
-export function LoginForm() {
+export function LoginForm({ callbackUrl = "/home" }: { callbackUrl?: string }) {
   const [state, formAction, pending] = useActionState(loginAction, initialState);
 
   return (
     <form action={formAction} className="ls-auth-form">
+      <input type="hidden" name="callbackUrl" value={callbackUrl} />
       <label className="ls-auth-field">
         <span className="ls-auth-label">Email</span>
         <input
@@ -53,7 +54,15 @@ export function LoginForm() {
   );
 }
 
-export function SignupForm() {
+export function SignupForm({
+  from = "",
+  code = "",
+  next = "",
+}: {
+  from?: string;
+  code?: string;
+  next?: string;
+}) {
   const [state, formAction, pending] = useActionState(
     signupAction,
     initialState,
@@ -61,6 +70,8 @@ export function SignupForm() {
 
   return (
     <form action={formAction} className="ls-auth-form">
+      <input type="hidden" name="from" value={from} />
+      <input type="hidden" name="next" value={next} />
       <label className="ls-auth-field">
         <span className="ls-auth-label">Display name</span>
         <input
@@ -82,7 +93,7 @@ export function SignupForm() {
           className="ls-auth-input"
         />
         <span className="ls-auth-hint">
-          Your Croxane will be @username.croxane
+          Your public profile will be croxane.com/username
         </span>
       </label>
       <label className="ls-auth-field">
@@ -105,6 +116,21 @@ export function SignupForm() {
           autoComplete="new-password"
           className="ls-auth-input"
         />
+      </label>
+      <label className="ls-auth-field">
+        <span className="ls-auth-label">Invite code</span>
+        <input
+          name="inviteCode"
+          type="text"
+          defaultValue={code}
+          autoComplete="off"
+          className="ls-auth-input"
+        />
+        <span className="ls-auth-hint">
+          {from
+            ? `Invited by @${from}. A code is on the link if they sent one.`
+            : "Required once the cohort is invite-only."}
+        </span>
       </label>
       {state && !state.ok ? (
         <p className="ls-auth-error">{state.error}</p>

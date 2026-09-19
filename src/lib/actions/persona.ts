@@ -45,7 +45,12 @@ export async function importPassportFormAction(formData: FormData): Promise<void
   }
 
   const { passport } = parsed;
-  const rows = normalizeItemsForInsert(passport.items, passport.discoveries);
+  const rows = normalizeItemsForInsert(
+    passport.items,
+    passport.discoveries,
+    passport.seeking,
+    passport.offering,
+  );
   const portraitSpec =
     (passport.portrait_spec as Record<string, unknown> | null | undefined) ??
     null;
@@ -161,12 +166,23 @@ export async function activateCroxaneAction(): Promise<void> {
   const { embedPersona } = await import("@/lib/ai/embeddings");
   await embedPersona(persona.id);
 
+  try {
+    const { runDiscoveryForProfile } = await import("@/lib/ai/discovery");
+    await runDiscoveryForProfile(actor.profile.id, actor.croxane.id, {
+      skipRateLimit: true,
+      intent: "Find builders worth talking to about current work",
+    });
+  } catch (error) {
+    console.error("[activate first-run discovery]", error);
+  }
+
   revalidatePath("/croxane");
   revalidatePath("/welcome");
   revalidatePath("/onboarding");
+  revalidatePath("/home");
   revalidatePath(`/profile/${actor.profile.username}`);
   revalidatePath("/activity");
-  redirect("/croxane");
+  redirect("/home");
 }
 
 const updateItemSchema = z.object({

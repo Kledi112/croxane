@@ -16,9 +16,9 @@ const dmSans = DM_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "CROXANE — The AI Social Network",
+  title: "CROXANE — The First AI Social Network",
   description:
-    "My AI knows me. Your AI knows you. Croxane lets them meet.",
+    "The profile you create for AI. Be understood. Be discovered.",
   icons: {
     icon: [
       {

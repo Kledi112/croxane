@@ -1,18 +1,9 @@
-export type SettingsSectionId =
-  | "account"
-  | "appearance"
-  | "credits"
-  | "croxane";
+export type SettingsSectionId = "account" | "appearance" | "croxane";
 
 export function parseSettingsSection(
   value: string | undefined,
 ): SettingsSectionId {
-  if (
-    value === "appearance" ||
-    value === "credits" ||
-    value === "croxane" ||
-    value === "account"
-  ) {
+  if (value === "appearance" || value === "croxane" || value === "account") {
     return value;
   }
   return "account";

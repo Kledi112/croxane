@@ -3,7 +3,6 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { askCroxaneAction, type AskResult } from "@/lib/actions/ask";
-import { CREDIT_COSTS } from "@/lib/credits-catalog";
 
 export type AskHistoryItem = {
   id: string;
@@ -76,15 +75,16 @@ export function AskCroxaneChat({ initialHistory, usage }: AskCroxaneChatProps) {
   return (
     <div className="flex flex-col">
       <p className="border-b border-croxane-border px-5 py-3 text-sm text-croxane-muted">
-        Chat with your Croxane about your Persona, meetings, and who to meet.
-        It will not auto-post. Today: {usage.ask}/{usage.askLimit} asks.
+        Refine your identity with your Croxane — who you are, what you&apos;re
+        building, what you want to be found for. Today: {usage.ask}/
+        {usage.askLimit} asks.
       </p>
 
       <ul className="min-h-[40vh] space-y-3 px-5 py-4">
         {messages.length === 0 ? (
           <li className="text-sm text-croxane-muted">
-            Ask anything — e.g. “Who should I meet next?” or “Summarize my last
-            Croxane meeting.”
+            Ask anything — e.g. “What should I put under Find me for?” or
+            “Summarize my current focus.”
           </li>
         ) : (
           messages.map((m) => (
@@ -139,8 +139,7 @@ export function AskCroxaneChat({ initialHistory, usage }: AskCroxaneChatProps) {
           {pending ? "Analysing…" : "Ask"}
         </button>
         <p className="mt-2 text-xs text-croxane-muted">
-          Costs {CREDIT_COSTS.ask} Credits · today {usage.ask}/{usage.askLimit}{" "}
-          asks
+          Daily budget {usage.ask}/{usage.askLimit} asks
         </p>
       </form>
     </div>
