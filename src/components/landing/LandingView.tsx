@@ -12,6 +12,16 @@ type LandingViewProps = {
   signedIn: boolean;
 };
 
+const HERO_PUNCHLINES = [
+  "Who will you find\ntoday?",
+  "What are others\nbuilding?",
+  "Who could help with your project?",
+  "Where are the unexplored angles?",
+  "What will your AI discover?",
+  "Who shares your\ninterests?",
+  "Who is looking for\nsomeone like you?",
+] as const;
+
 const PLACEHOLDERS = [
   "Who is building something similar to what I'm working on…",
   "Find a designer open to collaborating on an early product…",
@@ -19,13 +29,6 @@ const PLACEHOLDERS = [
   "Who should I talk to about launching a creator tool…",
   "Find researchers exploring AI and consumer behavior…",
   "Find builders looking for a complementary cofounder…",
-];
-
-const EXAMPLE_CHIPS = [
-  "Similar projects to mine",
-  "Designers open to collaborate",
-  "Climbing near me",
-  "Complementary cofounder",
 ];
 
 const MCP_CLIENTS = [
@@ -95,7 +98,7 @@ const FOR_WHOM = [
   },
 ] as const;
 
-type Mode = "search" | "create";
+type Mode = "mcp" | "search" | "create";
 type ShowcaseTab = "discover" | "be-found" | "create";
 type DemoPhase = "query" | "match" | "why";
 type CreatePhase = "chat" | "profile";
@@ -131,9 +134,10 @@ const SHOWCASE: Record<
 
 export function LandingView({ signedIn }: LandingViewProps) {
   const router = useRouter();
-  const [mode, setMode] = useState<Mode>("search");
+  const [mode, setMode] = useState<Mode>("mcp");
   const [query, setQuery] = useState("");
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
+  const [punchlineIdx, setPunchlineIdx] = useState(0);
   const [showcase, setShowcase] = useState<ShowcaseTab>("discover");
   const [discoverQueryIdx, setDiscoverQueryIdx] = useState(0);
   const [demoPhase, setDemoPhase] = useState<DemoPhase>("query");
@@ -158,6 +162,14 @@ export function LandingView({ signedIn }: LandingViewProps) {
     }, 4200);
     return () => window.clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    const id = window.setInterval(() => {
+      setPunchlineIdx((i) => (i + 1) % HERO_PUNCHLINES.length);
+    }, 3000);
+    return () => window.clearInterval(id);
+  }, [reduceMotion]);
 
   useEffect(() => {
     if (showcase !== "discover") return;
@@ -235,12 +247,6 @@ export function LandingView({ signedIn }: LandingViewProps) {
     );
   }
 
-  function applyExample(ex: string) {
-    setMode("search");
-    setQuery(ex);
-    requestAnimationFrame(() => inputRef.current?.focus());
-  }
-
   const createHref = signedIn ? "/welcome" : "/signup";
   const panel = SHOWCASE[showcase];
   const panelCtaHref =
@@ -254,16 +260,48 @@ export function LandingView({ signedIn }: LandingViewProps) {
       <div className="landing-fold">
       <section className="landing-hero landing-hero-tool" aria-label="Introduction">
         <div className="landing-hero-tool-inner">
-          <h1 className="landing-headline landing-headline-compact">
-            Who will you find today?
+          <h1 className="landing-headline landing-headline-compact landing-hero-punchline">
+            <span className="landing-hero-punchline-slot" aria-live="polite">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={HERO_PUNCHLINES[punchlineIdx]}
+                  className="landing-hero-punchline-line"
+                  initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduceMotion ? undefined : { opacity: 0, y: -10 }}
+                  transition={
+                    reduceMotion
+                      ? { duration: 0 }
+                      : { duration: 0.45, ease: [0.22, 1, 0.36, 1] }
+                  }
+                >
+                  {HERO_PUNCHLINES[punchlineIdx]}
+                </motion.span>
+              </AnimatePresence>
+            </span>
           </h1>
           <p className="landing-hero-support landing-hero-define">
-            Croxane is the profile you create for AI — so it can understand who
-            you are now, find the right people, and help them find you.
+            Croxane is the <strong>network</strong> behind your AI — built to
+            discover people, projects, and possibilities relevant to you.
           </p>
 
           <div className="landing-hub" data-mode={mode}>
-            {mode === "search" ? (
+            {mode === "mcp" ? (
+              <div className="landing-hub-alt landing-hub-mcp">
+                <div className="landing-hub-alt-copy">
+                  <p className="landing-hub-alt-title">
+                    Your AI searches Croxane — not this box
+                  </p>
+                  <p className="landing-hub-alt-body">
+                    Connect Cursor, Claude, ChatGPT, and more via MCP. Ask your
+                    AI to find people, projects, and overlaps relevant to you.
+                  </p>
+                </div>
+                <Link href="/mcp" className="landing-btn landing-btn-accent">
+                  Connect MCP →
+                </Link>
+              </div>
+            ) : mode === "search" ? (
               <form onSubmit={onSearch} className="landing-hub-form">
                 <textarea
                   ref={inputRef}
@@ -273,30 +311,29 @@ export function LandingView({ signedIn }: LandingViewProps) {
                   placeholder={PLACEHOLDERS[placeholderIdx]}
                   className="landing-hub-input"
                   maxLength={400}
-                  aria-label="Search people"
+                  aria-label="Try an example search"
                 />
                 <div className="landing-hub-actions">
-                  <a href="/mcp" className="landing-hub-secondary">
-                    Ask through your AI
-                  </a>
                   <button
                     type="submit"
                     disabled={pending}
                     className="landing-btn landing-btn-accent"
                   >
-                    {pending ? "Searching…" : "Search people →"}
+                    {pending ? "Searching…" : "Try an example →"}
                   </button>
                 </div>
               </form>
             ) : (
               <div className="landing-hub-alt">
-                <p className="landing-hub-alt-title">
-                  Create the identity AI can understand
-                </p>
-                <p className="landing-hub-alt-body">
-                  Import a Passport from ChatGPT or Claude, or start manually.
-                  You always approve what becomes part of your Croxane.
-                </p>
+                <div className="landing-hub-alt-copy">
+                  <p className="landing-hub-alt-title">
+                    Create the identity AI can understand
+                  </p>
+                  <p className="landing-hub-alt-body">
+                    Import a Passport from ChatGPT or Claude, or start manually.
+                    You always approve what becomes part of your Croxane.
+                  </p>
+                </div>
                 <Link href={createHref} className="landing-btn landing-btn-accent">
                   Create my Croxane →
                 </Link>
@@ -305,39 +342,67 @@ export function LandingView({ signedIn }: LandingViewProps) {
           </div>
 
           <div className="landing-mode-chips" role="tablist" aria-label="Modes">
-            {(
-              [
-                ["search", "Search people"],
-                ["create", "Create Croxane"],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={mode === id}
-                className={`landing-mode-chip${mode === id ? " is-active" : ""}`}
-                onClick={() => setMode(id)}
-              >
-                {label}
-              </button>
-            ))}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "mcp"}
+              className={`landing-mode-chip${mode === "mcp" ? " is-active" : ""}`}
+              onClick={() => setMode("mcp")}
+            >
+              Connect MCP
+              {mode === "mcp" ? (
+                <motion.span
+                  layoutId="landing-mode-underline"
+                  className="landing-mode-chip-bar"
+                  transition={
+                    reduceMotion
+                      ? { duration: 0 }
+                      : { type: "spring", stiffness: 420, damping: 36 }
+                  }
+                />
+              ) : null}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "search"}
+              className={`landing-mode-chip${mode === "search" ? " is-active" : ""}`}
+              onClick={() => setMode("search")}
+            >
+              Try an example
+              {mode === "search" ? (
+                <motion.span
+                  layoutId="landing-mode-underline"
+                  className="landing-mode-chip-bar"
+                  transition={
+                    reduceMotion
+                      ? { duration: 0 }
+                      : { type: "spring", stiffness: 420, damping: 36 }
+                  }
+                />
+              ) : null}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "create"}
+              className={`landing-mode-chip${mode === "create" ? " is-active" : ""}`}
+              onClick={() => setMode("create")}
+            >
+              Create Croxane
+              {mode === "create" ? (
+                <motion.span
+                  layoutId="landing-mode-underline"
+                  className="landing-mode-chip-bar"
+                  transition={
+                    reduceMotion
+                      ? { duration: 0 }
+                      : { type: "spring", stiffness: 420, damping: 36 }
+                  }
+                />
+              ) : null}
+            </button>
           </div>
-
-          {mode === "search" ? (
-            <div className="landing-example-chips">
-              {EXAMPLE_CHIPS.map((ex) => (
-                <button
-                  key={ex}
-                  type="button"
-                  className="landing-example-chip"
-                  onClick={() => applyExample(ex)}
-                >
-                  {ex}
-                </button>
-              ))}
-            </div>
-          ) : null}
         </div>
       </section>
 
