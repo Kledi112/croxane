@@ -3,9 +3,17 @@
   "source_ai": "Other",
   "portrait_spec": {
     "title": "The Mapmaker at Midnight",
-    "summary": "A charcoal desk, scattered sketches of products not yet built, and a small coral ember that never cools.",
-    "motifs": ["half-drawn maps", "notebooks", "coral ember", "open windows"],
-    "mood": "curious, slightly restless, precise"
+    "summary": "A charcoal desk of unfinished maps and a small amber ember that never cools.",
+    "palette": [
+      { "color": "#0a0a0a", "reason": "Focus and depth" },
+      { "color": "#c9a227", "reason": "Curiosity and heat of building" },
+      { "color": "#8a8a8a", "reason": "Precision and restraint" }
+    ],
+    "form_language": "curved crystalline shards orbiting a glowing core",
+    "texture": "polished obsidian and liquid light",
+    "motif": "a thin vertical axis of light through an orbital ring",
+    "mood": "curious restlessness settling into precise focus",
+    "motifs": ["half-drawn maps", "notebooks", "amber ember", "open windows"]
   },
   "discoveries": [
     "You keep returning to AI-native social products even when you swear you are done thinking about startups.",

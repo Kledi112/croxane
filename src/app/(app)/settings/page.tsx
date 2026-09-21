@@ -2,6 +2,7 @@ import { SettingsShell } from "@/components/settings/SettingsShell";
 import { parseSettingsSection } from "@/components/settings/sections";
 import { requireActor } from "@/lib/session";
 import { listMcpApiKeys } from "@/lib/mcp/api-keys";
+import { ensureSearchTokens } from "@/lib/search-tokens";
 
 type SettingsPageProps = {
   searchParams: Promise<{ section?: string }>;
@@ -16,7 +17,10 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
     actor.croxane.status !== "active" &&
     Boolean(actor.profile.onboardingDeferredAt);
 
-  const mcpKeys = await listMcpApiKeys(actor.profile.id);
+  const [mcpKeys, tokenState] = await Promise.all([
+    listMcpApiKeys(actor.profile.id),
+    ensureSearchTokens(actor.profile.id),
+  ]);
 
   return (
     <SettingsShell
@@ -26,6 +30,8 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
       deferred={deferred}
       listOnly={!hasSection}
       mcpKeys={mcpKeys}
+      searchTokenBalance={tokenState.balance}
+      searchTokenDailyGrant={tokenState.dailyGrant}
     />
   );
 }

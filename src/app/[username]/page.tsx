@@ -8,11 +8,18 @@ import {
   personas,
   personaItems,
   projects,
+  networkConnections,
 } from "@db/schema";
 import { auth } from "@/lib/auth";
 import { getOptionalActor } from "@/lib/session";
 import { isBlockedPair } from "@/lib/blocks";
 import { BlockButton } from "@/components/profile/BlockButton";
+import { NetworkActions } from "@/components/network/NetworkActions";
+import {
+  getConnectionState,
+  isPersonSaved,
+} from "@/lib/network";
+import { buildCroxaneSummary } from "@/lib/croxane-summary";
 
 const RESERVED = new Set([
   "search",
@@ -104,7 +111,10 @@ export default async function PublicProfilePage({ params }: Props) {
         .where(
           and(
             eq(personaItems.personaId, persona.id),
-            eq(personaItems.privacyLevel, "PUBLIC_SAFE"),
+            inArray(personaItems.privacyLevel, [
+              "PUBLIC_SAFE",
+              "DISCOVERABLE",
+            ]),
           ),
         )
     : [];
@@ -121,12 +131,38 @@ export default async function PublicProfilePage({ params }: Props) {
     .orderBy(desc(projects.updatedAt));
 
   const isOwner = viewer?.profile.id === profile.id;
+  const summary = buildCroxaneSummary(publicItems);
+  const doingNow =
+    summary.doingNow ||
+    (publicProjects[0]
+      ? `${publicProjects[0].status} · ${publicProjects[0].title}`
+      : null);
 
-  const byCategory = new Map<string, string[]>();
-  for (const item of publicItems) {
-    const list = byCategory.get(item.category) ?? [];
-    list.push(item.content);
-    byCategory.set(item.category, list);
+  let connectionState: "none" | "pending_out" | "pending_in" | "connected" =
+    "none";
+  let saved = false;
+  let connectionId: string | undefined;
+
+  if (viewer && !isOwner) {
+    connectionState = await getConnectionState(
+      viewer.profile.id,
+      profile.id,
+    );
+    saved = await isPersonSaved(viewer.profile.id, profile.id);
+    if (connectionState === "pending_in") {
+      const [row] = await db
+        .select({ id: networkConnections.id })
+        .from(networkConnections)
+        .where(
+          and(
+            eq(networkConnections.requesterProfileId, profile.id),
+            eq(networkConnections.recipientProfileId, viewer.profile.id),
+            eq(networkConnections.status, "pending"),
+          ),
+        )
+        .limit(1);
+      connectionId = row?.id;
+    }
   }
 
   const jsonLd = {
@@ -161,18 +197,15 @@ export default async function PublicProfilePage({ params }: Props) {
         </Link>
         <div className="flex items-center gap-3 text-xs">
           {isOwner ? (
-            <Link href="/croxane" className="text-croxane-coral hover:underline">
+            <Link href="/croxane" className="text-croxane-orange hover:underline">
               Edit
             </Link>
           ) : null}
           {viewer && !isOwner ? (
-            <BlockButton
-              username={profile.username}
-              isBlocked={false}
-            />
+            <BlockButton username={profile.username} isBlocked={false} />
           ) : null}
           {!session ? (
-            <Link href="/signup" className="text-croxane-coral hover:underline">
+            <Link href="/signup" className="text-croxane-orange hover:underline">
               Create your Croxane
             </Link>
           ) : (
@@ -185,73 +218,115 @@ export default async function PublicProfilePage({ params }: Props) {
 
       <main className="mx-auto max-w-2xl px-4 pb-16">
         <article itemScope itemType="https://schema.org/Person">
-          <p className="text-xs tracking-[0.16em] text-croxane-muted uppercase">
-            AI-readable identity
-          </p>
-          <h1
-            itemProp="name"
-            className="mt-2 text-3xl font-semibold tracking-tight"
-          >
-            {profile.displayName}
-          </h1>
-          <p className="mt-1 text-sm text-croxane-muted">
-            <span itemProp="alternateName">@{profile.username}</span>
-            {profile.location ? (
-              <>
-                {" · "}
-                <span itemProp="homeLocation">{profile.location}</span>
-              </>
-            ) : null}
-          </p>
-          {profile.headline ? (
-            <p itemProp="jobTitle" className="mt-3 text-lg text-croxane-white">
-              {profile.headline}
-            </p>
+          <div className="flex items-start gap-5">
+            {persona?.portraitImageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={persona.portraitImageUrl}
+                alt=""
+                className="h-20 w-20 shrink-0 rounded-full border border-croxane-border object-cover"
+              />
+            ) : (
+              <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-croxane-charcoal font-display text-2xl font-semibold text-croxane-muted">
+                {(
+                  profile.displayName.trim()[0] ||
+                  profile.username[0] ||
+                  "?"
+                ).toUpperCase()}
+              </span>
+            )}
+            <div className="min-w-0">
+              <h1
+                itemProp="name"
+                className="font-display text-3xl font-bold tracking-tight"
+              >
+                {profile.displayName}
+              </h1>
+              <p className="mt-1 text-sm text-croxane-muted">
+                {profile.headline ? (
+                  <>
+                    <span itemProp="jobTitle">{profile.headline}</span>
+                    {" · "}
+                  </>
+                ) : null}
+                <span itemProp="alternateName">@{profile.username}</span>
+              </p>
+            </div>
+          </div>
+
+          {doingNow ? (
+            <div className="mt-8">
+              <p className="text-[11px] font-semibold tracking-[0.14em] text-croxane-muted uppercase">
+                Doing now
+              </p>
+              <p className="mt-1.5 text-sm font-medium text-croxane-white">
+                {doingNow}
+              </p>
+            </div>
           ) : null}
+
+          {summary.interestedIn.length > 0 ? (
+            <div className="mt-5">
+              <p className="text-[11px] font-semibold tracking-[0.14em] text-croxane-muted uppercase">
+                Interested in
+              </p>
+              <p className="mt-1.5 text-sm text-croxane-white">
+                {summary.interestedIn.join(" · ")}
+              </p>
+            </div>
+          ) : null}
+
+          {summary.lookingFor.length > 0 ? (
+            <div className="mt-5">
+              <p className="text-[11px] font-semibold tracking-[0.14em] text-croxane-muted uppercase">
+                Looking for
+              </p>
+              <p className="mt-1.5 text-sm text-croxane-white">
+                {summary.lookingFor.join(" · ")}
+              </p>
+            </div>
+          ) : null}
+
           {profile.findMeFor ? (
-            <p className="mt-4 rounded-xl border border-croxane-border bg-croxane-charcoal/40 px-4 py-3 text-sm">
-              <span className="text-xs tracking-wide text-croxane-muted uppercase">
+            <div className="mt-5">
+              <p className="text-[11px] font-semibold tracking-[0.14em] text-croxane-muted uppercase">
                 Find me for
-              </span>
-              <span className="mt-1 block text-croxane-white">
+              </p>
+              <p className="mt-1.5 text-sm text-croxane-white">
                 {profile.findMeFor}
-              </span>
-            </p>
+              </p>
+            </div>
           ) : null}
-          <p className="mt-3 text-xs text-croxane-muted">
-            ID {profile.croxaneId}
-            {profile.identityVerifiedAt
-              ? ` · Last verified ${profile.identityVerifiedAt.toLocaleDateString()}`
-              : ""}
-            {croxane?.status === "active" ? " · Active" : ""}
-          </p>
+
+          {viewer && !isOwner ? (
+            <NetworkActions
+              mode="profile"
+              targetProfileId={profile.id}
+              connectionState={connectionState}
+              saved={saved}
+              connectionId={connectionId}
+            />
+          ) : null}
 
           {publicProjects.length > 0 ? (
             <section className="mt-10">
               <h2 className="text-xs font-semibold tracking-[0.16em] text-croxane-muted uppercase">
                 Projects
               </h2>
-              <ul className="mt-4 space-y-4">
+              <ul className="mt-4 space-y-3">
                 {publicProjects.map((p) => (
                   <li
                     key={p.id}
                     className="rounded-2xl border border-croxane-border px-4 py-4"
                   >
-                    <p className="font-medium">{p.title}</p>
-                    <p className="mt-1 text-xs text-croxane-muted">
-                      {p.type} · {p.status}
-                      {p.verifiedAt
-                        ? ` · Updated ${p.verifiedAt.toLocaleDateString()}`
-                        : ""}
+                    <p className="font-medium text-croxane-white">{p.title}</p>
+                    <p className="mt-1 text-xs capitalize text-croxane-muted">
+                      {p.status}
+                      {p.lookingFor ? ` · Looking for ${p.lookingFor}` : ""}
                     </p>
                     {p.description ? (
                       <p className="mt-2 text-sm text-croxane-muted">
                         {p.description}
-                      </p>
-                    ) : null}
-                    {p.lookingFor ? (
-                      <p className="mt-2 text-xs text-croxane-coral">
-                        Looking for: {p.lookingFor}
                       </p>
                     ) : null}
                   </li>
@@ -259,21 +334,6 @@ export default async function PublicProfilePage({ params }: Props) {
               </ul>
             </section>
           ) : null}
-
-          {[...byCategory.entries()].map(([category, contents]) => (
-            <section key={category} className="mt-8">
-              <h2 className="text-xs font-semibold tracking-[0.16em] text-croxane-muted uppercase">
-                {category.replace(/_/g, " ")}
-              </h2>
-              <ul className="mt-3 space-y-2">
-                {contents.map((c, i) => (
-                  <li key={`${category}-${i}`} className="text-sm text-croxane-white">
-                    {c}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
         </article>
       </main>
     </div>

@@ -48,6 +48,16 @@ export async function exploreNetwork(
     searchProjects(cleaned, { viewerProfileId: options?.viewerProfileId }),
   ]);
 
+  if (
+    !peopleResult.ok &&
+    peopleResult.code === "insufficient_tokens"
+  ) {
+    return {
+      ok: false,
+      error: peopleResult.error,
+    };
+  }
+
   const people = (peopleResult.ok ? peopleResult.hits : []).slice(0, 5).map(
     (h) => ({
       username: h.username,

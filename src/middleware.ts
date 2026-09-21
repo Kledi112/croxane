@@ -5,7 +5,7 @@ import { getToken } from "next-auth/jwt";
 const protectedPrefixes = [
   "/home",
   "/explore",
-  "/activity",
+  "/network",
   "/croxane",
   "/onboarding",
   "/welcome",
@@ -41,7 +41,7 @@ export const config = {
   matcher: [
     "/home/:path*",
     "/explore/:path*",
-    "/activity/:path*",
+    "/network/:path*",
     "/croxane/:path*",
     "/onboarding/:path*",
     "/welcome/:path*",

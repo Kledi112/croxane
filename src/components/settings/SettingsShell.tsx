@@ -37,6 +37,8 @@ type SettingsShellProps = {
   /** On mobile, show only the category list (no detail). */
   listOnly: boolean;
   mcpKeys: McpKeyRow[];
+  searchTokenBalance?: number;
+  searchTokenDailyGrant?: number;
 };
 
 const NAV: {
@@ -46,7 +48,7 @@ const NAV: {
   { id: "account", label: "Your account" },
   { id: "appearance", label: "Appearance" },
   { id: "croxane", label: "Your Croxane" },
-  { id: "mcp", label: "MCP" },
+  { id: "mcp", label: "AI connection" },
 ];
 
 function SettingsRow({
@@ -98,6 +100,8 @@ function SectionDetail({
   displayName,
   deferred,
   mcpKeys,
+  searchTokenBalance,
+  searchTokenDailyGrant,
 }: Omit<SettingsShellProps, "listOnly">) {
   if (section === "appearance") {
     return (
@@ -129,7 +133,23 @@ function SectionDetail({
   }
 
   if (section === "mcp") {
-    return <McpApiKeysSettings keys={mcpKeys} />;
+    return (
+      <div>
+        <div className="border-b border-croxane-border px-4 py-4">
+          <h2 className="font-display text-xl font-bold text-croxane-white">
+            AI connection
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-croxane-muted">
+            Connect Croxane to your AI. Prefer the guided flow on{" "}
+            <Link href="/croxane/ai" className="text-croxane-orange hover:underline">
+              My Croxane → Connect your AI
+            </Link>
+            .
+          </p>
+        </div>
+        <McpApiKeysSettings keys={mcpKeys} />
+      </div>
+    );
   }
 
   if (section === "croxane") {
@@ -153,7 +173,7 @@ function SectionDetail({
           />
           {deferred ? (
             <SettingsRow
-              href="/onboarding"
+              href="/welcome"
               icon={Sparkles}
               title="Finish awakening"
               description="Your Croxane isn’t fully awake yet. Continue onboarding."
@@ -178,16 +198,26 @@ function SectionDetail({
       </div>
       <div className="divide-y divide-croxane-border">
         <SettingsRow
-          href={`/profile/${username}`}
-          icon={UserRound}
-          title="Account information"
-          description={`Signed in as ${displayName} (@${username}). Open your profile to edit your bio.`}
+          href="/search"
+          icon={Search}
+          title="Search tokens"
+          description={
+            searchTokenBalance !== undefined && searchTokenDailyGrant !== undefined
+              ? `${searchTokenBalance} of ${searchTokenDailyGrant} AI searches left today (web + MCP). Refreshes daily.`
+              : "AI people search uses a daily token allowance shared with MCP."
+          }
         />
         <SettingsRow
-          href={`/profile/${username}`}
+          href={`/${username}`}
+          icon={UserRound}
+          title="Public profile"
+          description={`Signed in as ${displayName} (@${username}). See what AI and people see.`}
+        />
+        <SettingsRow
+          href="/croxane"
           icon={KeyRound}
-          title="Edit profile"
-          description="Update your display name details and bio on your profile."
+          title="Edit identity"
+          description="Update your passport, projects, and privacy on My Croxane."
         />
         <div className="px-4 py-4">
           <div className="flex items-start gap-4">
@@ -244,6 +274,8 @@ export function SettingsShell({
   deferred,
   listOnly,
   mcpKeys,
+  searchTokenBalance,
+  searchTokenDailyGrant,
 }: SettingsShellProps) {
   const [query, setQuery] = useState("");
 
@@ -342,6 +374,8 @@ export function SettingsShell({
           displayName={displayName}
           deferred={deferred}
           mcpKeys={mcpKeys}
+          searchTokenBalance={searchTokenBalance}
+          searchTokenDailyGrant={searchTokenDailyGrant}
         />
       </section>
     </div>

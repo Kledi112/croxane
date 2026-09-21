@@ -90,7 +90,7 @@ export function CroxaneMissionModal({
                 type="button"
                 onClick={() => {
                   close();
-                  router.push("/home");
+                  router.push("/croxane");
                 }}
                 className="rounded-lg bg-croxane-coral px-4 py-2.5 text-sm font-semibold text-croxane-on-coral"
               >

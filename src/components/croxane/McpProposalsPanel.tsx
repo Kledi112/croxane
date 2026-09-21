@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import {
@@ -25,21 +26,50 @@ type ProposalRow = {
 
 type McpProposalsPanelProps = {
   proposals: ProposalRow[];
+  /** home = tighter empty-aware block; default = croxane section */
+  variant?: "default" | "home";
 };
 
-export function McpProposalsPanel({ proposals }: McpProposalsPanelProps) {
+export function McpProposalsPanel({
+  proposals,
+  variant = "default",
+}: McpProposalsPanelProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
-  if (proposals.length === 0) return null;
+  if (proposals.length === 0) {
+    if (variant !== "home") return null;
+    return (
+      <section className="rounded-2xl border border-croxane-border bg-croxane-charcoal/40 px-4 py-5">
+        <h2 className="text-sm font-semibold text-croxane-white">
+          Pending MCP proposals
+        </h2>
+        <p className="mt-2 text-sm text-croxane-muted">
+          When your AI proposes updates, they land here for Accept or Reject.
+        </p>
+        <Link
+          href="/croxane/ai"
+          className="mt-3 inline-block text-sm font-semibold text-croxane-coral hover:underline"
+        >
+          Connect your AI →
+        </Link>
+      </section>
+    );
+  }
 
   return (
-    <section className="border-b border-croxane-border px-5 py-6">
+    <section
+      className={
+        variant === "home"
+          ? "rounded-2xl border border-croxane-border bg-croxane-charcoal/40 px-4 py-5"
+          : "border-b border-croxane-border px-5 py-6"
+      }
+    >
       <h2 className="text-sm font-medium text-croxane-white">
-        Pending MCP proposals
+        Suggested by your AI
       </h2>
       <p className="mt-1 text-xs text-croxane-muted">
-        Your AI proposed these updates. Nothing is live until you Accept.
+        Nothing is live until you Accept.
       </p>
       <ul className="mt-4 space-y-4">
         {proposals.map((p) => (
@@ -84,6 +114,14 @@ export function McpProposalsPanel({ proposals }: McpProposalsPanelProps) {
           </li>
         ))}
       </ul>
+      {variant === "home" ? (
+        <Link
+          href="/croxane"
+          className="mt-4 inline-block text-xs text-croxane-coral hover:underline"
+        >
+          Open My Croxane →
+        </Link>
+      ) : null}
     </section>
   );
 }

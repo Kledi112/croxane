@@ -25,6 +25,8 @@ type IdentityProjectsEditorProps = {
   location: string | null;
   identityVerifiedAt: Date | string | null;
   projects: ProjectRow[];
+  /** When false, hide the projects list (page already renders it). */
+  showProjectList?: boolean;
 };
 
 export function IdentityProjectsEditor({
@@ -33,6 +35,7 @@ export function IdentityProjectsEditor({
   location,
   identityVerifiedAt,
   projects,
+  showProjectList = true,
 }: IdentityProjectsEditorProps) {
   const [identityState, identityAction, identityPending] = useActionState<
     ProjectActionResult | null,
@@ -107,41 +110,45 @@ export function IdentityProjectsEditor({
 
       <section>
         <h2 className="text-sm font-medium text-croxane-white">Projects</h2>
-        <ul className="mt-3 space-y-2">
-          {projects.map((p) => (
-            <li
-              key={p.id}
-              className="rounded-xl border border-croxane-border px-3 py-3"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="text-sm font-medium text-croxane-white">
-                    {p.title}
-                  </p>
-                  <p className="text-xs text-croxane-muted">
-                    {p.type} · {p.status}
-                    {p.verifiedAt
-                      ? ` · Verified ${new Date(p.verifiedAt).toLocaleDateString()}`
-                      : ""}
-                  </p>
+        {showProjectList ? (
+          <ul className="mt-3 space-y-2">
+            {projects.map((p) => (
+              <li
+                key={p.id}
+                className="rounded-xl border border-croxane-border px-3 py-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-medium text-croxane-white">
+                      {p.title}
+                    </p>
+                    <p className="text-xs text-croxane-muted">
+                      {p.type} · {p.status}
+                      {p.verifiedAt
+                        ? ` · Verified ${new Date(p.verifiedAt).toLocaleDateString()}`
+                        : ""}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="shrink-0 text-[10px] text-croxane-coral hover:underline"
+                    onClick={() => verifyProjectAction(p.id)}
+                  >
+                    Still current?
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  className="shrink-0 text-[10px] text-croxane-coral hover:underline"
-                  onClick={() => verifyProjectAction(p.id)}
-                >
-                  Still current?
-                </button>
-              </div>
-              {p.description ? (
-                <p className="mt-1 text-xs text-croxane-muted">{p.description}</p>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+                {p.description ? (
+                  <p className="mt-1 text-xs text-croxane-muted">
+                    {p.description}
+                  </p>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
 
-        <form action={projectAction} className="mt-4 space-y-3">
-          <p className="text-xs font-medium text-croxane-muted uppercase tracking-wide">
+        <form action={projectAction} className={`${showProjectList ? "mt-4" : "mt-3"} space-y-3`}>
+          <p className="text-xs font-medium tracking-wide text-croxane-muted uppercase">
             Add project
           </p>
           <input

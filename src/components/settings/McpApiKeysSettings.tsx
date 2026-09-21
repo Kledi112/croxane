@@ -40,7 +40,9 @@ export function McpApiKeysSettings({ keys }: McpApiKeysSettingsProps) {
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-croxane-muted">
           Personal API keys for Cursor and other MCP clients. Each key only
-          acts as your Croxane — never someone else&apos;s.
+          acts as your Croxane — never someone else&apos;s.{" "}
+          <code className="text-croxane-coral">search_people</code> shares
+          your daily search-token allowance with web Search.
         </p>
       </div>
 

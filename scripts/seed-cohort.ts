@@ -1,11 +1,10 @@
 /**
- * Cohort bootstrap — invite codes + optional real passport imports.
+ * Cohort bootstrap — optional real passport imports.
  *
  * Does NOT invent demo users. Passports are imported only when you fill
  * docs/samples/builder_cohort.json (copy from builder_cohort.example.json).
  *
  * Usage:
- *   npx tsx scripts/seed-cohort.ts --username yourhandle --codes 25
  *   npx tsx scripts/seed-cohort.ts --username yourhandle --import
  */
 import path from "node:path";
@@ -19,17 +18,15 @@ config({ path: path.resolve(process.cwd(), ".env"), override: false });
 async function main() {
   const args = process.argv.slice(2);
   const username = argValue(args, "--username");
-  const codeCount = Number(argValue(args, "--codes") || "25");
   const shouldImport = args.includes("--import");
 
   if (!username) {
-    console.error("Pass --username of an existing member who will issue invites.");
+    console.error("Pass --username of an existing member.");
     process.exit(1);
   }
 
   const { db } = await import("../src/lib/db");
   const { profiles, croxanes, personas, personaItems } = await import("../db/schema");
-  const { issueInviteCode } = await import("../src/lib/invite");
   const { normalizeItemsForInsert, parsePassportPaste } = await import(
     "../src/lib/persona/parse"
   );
@@ -46,16 +43,8 @@ async function main() {
     process.exit(1);
   }
 
-  const codes: string[] = [];
-  for (let i = 0; i < codeCount; i += 1) {
-    const row = await issueInviteCode(issuer.id, 1);
-    codes.push(row.code);
-  }
-
-  console.log(`Issued ${codes.length} invite codes for @${issuer.username}:`);
-  for (const code of codes) {
-    console.log(`  /signup?from=${issuer.username}&code=${code}`);
-  }
+  console.log(`Share link for @${issuer.username}:`);
+  console.log(`  /signup?from=${issuer.username}`);
 
   if (!shouldImport) {
     console.log(

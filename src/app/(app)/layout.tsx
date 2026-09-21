@@ -1,7 +1,7 @@
 import { auth } from "@/lib/auth";
 import { AppShell } from "@/components/layout/AppShell";
-import { RightRail } from "@/components/layout/RightRail";
 import { requireActor } from "@/lib/session";
+import { getPersonaByCroxaneId } from "@/lib/persona/queries";
 import { redirect } from "next/navigation";
 
 export default async function AppLayout({
@@ -24,14 +24,16 @@ export default async function AppLayout({
     redirect("/welcome");
   }
 
+  const persona = await getPersonaByCroxaneId(actor.croxane.id);
+
   return (
-    <div className="min-h-full bg-croxane-black text-croxane-white">
+    <div className="h-dvh overflow-hidden bg-croxane-black text-croxane-white">
       <AppShell
         profileId={actor.profile.id}
         username={session.user.username}
         displayName={session.user.displayName}
         croxaneActive={actor.croxane.status === "active"}
-        rightRail={<RightRail />}
+        portraitImageUrl={persona?.portraitImageUrl ?? null}
       >
         {children}
       </AppShell>

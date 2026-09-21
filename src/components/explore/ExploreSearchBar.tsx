@@ -11,6 +11,7 @@ type ExploreSearchBarProps = {
   action?: string;
   /** landing = cream public chrome; app = dark app shell */
   variant?: "landing" | "app";
+  placeholder?: string;
 };
 
 export function ExploreSearchBar({
@@ -18,6 +19,7 @@ export function ExploreSearchBar({
   query,
   action = "/search",
   variant = "landing",
+  placeholder = "Find people — e.g. AI founders in Tirana",
 }: ExploreSearchBarProps) {
   const router = useRouter();
   const seed = initialQuery ?? query ?? "";
@@ -92,8 +94,8 @@ export function ExploreSearchBar({
           name="q"
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          placeholder="Find people — e.g. AI founders in Tirana"
-          maxLength={200}
+          placeholder={placeholder}
+          maxLength={500}
           autoComplete="off"
           enterKeyHint="search"
           className={

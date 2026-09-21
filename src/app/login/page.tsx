@@ -14,7 +14,7 @@ export default async function LoginPage({ searchParams }: Props) {
     <AuthShell
       title="Sign in"
       subcopy="Continue to your AI-readable identity."
-      asideLines={["Be understood.", "Be discovered."]}
+      asideLines={["The network behind your AI"]}
     >
       <LoginForm callbackUrl={callbackUrl} />
     </AuthShell>

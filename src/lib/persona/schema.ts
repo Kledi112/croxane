@@ -55,7 +55,20 @@ export const portraitSpecSchema = z
     title: z.string().trim().min(1).max(120).optional(),
     summary: z.string().trim().min(1).max(500).optional(),
     motifs: z.array(z.string().trim().min(1).max(80)).max(12).optional(),
-    mood: z.string().trim().min(1).max(120).optional(),
+    mood: z.string().trim().min(1).max(200).optional(),
+    palette: z
+      .array(
+        z.object({
+          color: z.string().trim().min(1).max(40),
+          reason: z.string().trim().min(1).max(160).optional(),
+        }),
+      )
+      .min(1)
+      .max(4)
+      .optional(),
+    form_language: z.string().trim().min(1).max(240).optional(),
+    texture: z.string().trim().min(1).max(160).optional(),
+    motif: z.string().trim().min(1).max(160).optional(),
   })
   .passthrough();
 

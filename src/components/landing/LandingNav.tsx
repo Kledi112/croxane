@@ -112,7 +112,7 @@ export function LandingNav({ signedIn }: LandingNavProps) {
 
         <div className="landing-nav-actions">
           {signedIn ? (
-            <Link href="/home" className="landing-btn landing-btn-accent">
+            <Link href="/croxane" className="landing-btn landing-btn-accent">
               Open app
             </Link>
           ) : (
@@ -159,7 +159,7 @@ export function LandingNav({ signedIn }: LandingNavProps) {
         <div className="landing-nav-panel-actions">
           {signedIn ? (
             <Link
-              href="/home"
+              href="/croxane"
               className="landing-btn landing-btn-accent"
               onClick={closeMenu}
             >

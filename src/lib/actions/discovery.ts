@@ -39,8 +39,7 @@ export async function runDiscoveryAction(
   );
 
   revalidatePath("/croxane");
-  revalidatePath("/activity");
-  revalidatePath("/explore");
+  revalidatePath("/search");
   revalidatePath("/home");
 
   if (!result.ok) {
@@ -85,8 +84,7 @@ export async function setRecommendationStatusAction(
     .where(eq(recommendations.id, recommendationId));
 
   revalidatePath("/croxane");
-  revalidatePath("/activity");
-  revalidatePath("/explore");
+  revalidatePath("/search");
   revalidatePath("/home");
   return { ok: true };
 }

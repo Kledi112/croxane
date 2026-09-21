@@ -18,6 +18,7 @@ import {
 } from "@/lib/ai";
 import { cosineSimilarity } from "@/lib/ai/discovery";
 import { getBlockedIdsForViewer } from "@/lib/blocks";
+import { spendSearchTokens } from "@/lib/search-tokens";
 
 const TOP_K = 12;
 const MAX_RELEVANCE_CALLS = 5;
@@ -38,8 +39,18 @@ export type PeopleSearchHit = {
 };
 
 export type PeopleSearchResult =
-  | { ok: true; hits: PeopleSearchHit[] }
-  | { ok: false; error: string; code?: string; hits: PeopleSearchHit[] };
+  | {
+      ok: true;
+      hits: PeopleSearchHit[];
+      tokensRemaining?: number;
+    }
+  | {
+      ok: false;
+      error: string;
+      code?: string;
+      hits: PeopleSearchHit[];
+      tokensRemaining?: number;
+    };
 
 type RelevanceJson = {
   relevant?: boolean;
@@ -67,6 +78,7 @@ function parseRelevance(text: string): RelevanceJson {
 /**
  * Natural-language people search over persona embeddings.
  * Soft-fails (empty hits) when GEMINI is missing or the network is empty.
+ * Signed-in / MCP callers with viewerProfileId spend 1 search token per query.
  */
 export async function searchPeople(
   query: string,
@@ -89,6 +101,21 @@ export async function searchPeople(
     };
   }
 
+  let tokensRemaining: number | undefined;
+  if (options?.viewerProfileId) {
+    const spent = await spendSearchTokens(options.viewerProfileId);
+    if (!spent.ok) {
+      return {
+        ok: false,
+        error: spent.error,
+        code: spent.code,
+        hits: [],
+        tokensRemaining: spent.balance,
+      };
+    }
+    tokensRemaining = spent.balance;
+  }
+
   try {
     const ai = getAI();
     const embedded = await ai.embed(cleaned);
@@ -99,6 +126,7 @@ export async function searchPeople(
         error: "Could not embed search query.",
         code: "embed_failed",
         hits: [],
+        tokensRemaining,
       };
     }
 
@@ -145,6 +173,7 @@ export async function searchPeople(
         error: "No discoverable people yet.",
         code: "empty_network",
         hits: [],
+        tokensRemaining,
       };
     }
 
@@ -161,7 +190,7 @@ export async function searchPeople(
       .slice(0, TOP_K);
 
     if (ranked.length === 0) {
-      return { ok: true, hits: [] };
+      return { ok: true, hits: [], tokensRemaining };
     }
 
     const alreadySeen = new Set<string>();
@@ -252,6 +281,7 @@ relevant=true only if the candidate specifically matches the query (named work, 
             error: error.message,
             code: "missing_key",
             hits: [],
+            tokensRemaining,
           };
         }
         // Fall through with cosine-only reason when Flash fails mid-loop.
@@ -313,7 +343,7 @@ relevant=true only if the candidate specifically matches the query (named work, 
       }
     }
 
-    return { ok: true, hits };
+    return { ok: true, hits, tokensRemaining };
   } catch (error) {
     if (error instanceof AIError) {
       return {
@@ -321,6 +351,7 @@ relevant=true only if the candidate specifically matches the query (named work, 
         error: error.message,
         code: error.code,
         hits: [],
+        tokensRemaining,
       };
     }
     console.error("[searchPeople]", error);
@@ -329,6 +360,7 @@ relevant=true only if the candidate specifically matches the query (named work, 
       error: "People search failed unexpectedly.",
       code: "http",
       hits: [],
+      tokensRemaining,
     };
   }
 }

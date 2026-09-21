@@ -38,7 +38,7 @@ export async function ActivationChecklist({
     {
       done: pending > 0,
       label: pending > 0 ? `${pending} people to review` : "Review a recommendation",
-      href: pending > 0 ? "/home" : null,
+      href: pending > 0 ? "/croxane/updates" : null,
     },
   ];
 

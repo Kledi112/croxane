@@ -22,7 +22,6 @@ export async function signupAction(
     username: formData.get("username"),
     displayName: formData.get("displayName"),
     from: formData.get("from") || "",
-    inviteCode: formData.get("inviteCode") || "",
   });
 
   if (!parsed.success) {
@@ -32,24 +31,16 @@ export async function signupAction(
     };
   }
 
-  const { email, password, username, displayName, from, inviteCode } =
-    parsed.data;
+  const { email, password, username, displayName, from } = parsed.data;
   const nextRaw = String(formData.get("next") || "").trim();
   const redirectTo = safeInternalPath(nextRaw) || "/welcome";
   const normalizedEmail = email.toLowerCase();
 
-  const {
-    COHORT_CAP,
-    findInviterByUsername,
-    isInviteOnly,
-    markInviteUsed,
-    redeemInviteCode,
-    userCount,
-  } = await import("@/lib/invite");
+  const { COHORT_CAP, findInviterByUsername, userCount } =
+    await import("@/lib/invite");
 
   const existingUsers = await userCount();
   let invitedByProfileId: string | null = null;
-  let redeemedCodeId: string | null = null;
 
   if (existingUsers >= COHORT_CAP) {
     return {
@@ -58,23 +49,7 @@ export async function signupAction(
     };
   }
 
-  if (isInviteOnly() && existingUsers > 0) {
-    const codeRow = inviteCode
-      ? await redeemInviteCode(inviteCode)
-      : null;
-    const inviter = from ? await findInviterByUsername(from) : null;
-    if (codeRow) {
-      invitedByProfileId = codeRow.createdByProfileId;
-      redeemedCodeId = codeRow.id;
-    } else if (inviter) {
-      invitedByProfileId = inviter.id;
-    } else {
-      return {
-        ok: false,
-        error: "Croxane is invite-only. Use an invite link or code.",
-      };
-    }
-  } else if (from) {
+  if (from) {
     const inviter = await findInviterByUsername(from);
     invitedByProfileId = inviter?.id ?? null;
   }
@@ -137,10 +112,6 @@ export async function signupAction(
       autonomyMode: "assisted",
       status: "inactive",
     });
-
-    if (redeemedCodeId) {
-      await markInviteUsed(redeemedCodeId);
-    }
   } catch {
     return { ok: false, error: "Could not create account. Please try again." };
   }

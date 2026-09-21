@@ -120,9 +120,8 @@ export async function importPassportFormAction(formData: FormData): Promise<void
   await embedPersona(personaId);
 
   revalidatePath("/welcome");
-  revalidatePath("/onboarding");
   revalidatePath("/croxane");
-  revalidatePath(`/profile/${actor.profile.username}`);
+  revalidatePath(`/${actor.profile.username}`);
   redirect(`${basePath}?step=awakening&source=${sourceQ}`);
 }
 
@@ -178,10 +177,7 @@ export async function activateCroxaneAction(): Promise<void> {
 
   revalidatePath("/croxane");
   revalidatePath("/welcome");
-  revalidatePath("/onboarding");
-  revalidatePath("/home");
-  revalidatePath(`/profile/${actor.profile.username}`);
-  revalidatePath("/activity");
+  revalidatePath(`/${actor.profile.username}`);
   redirect("/home");
 }
 
@@ -245,7 +241,7 @@ export async function updatePersonaItemAction(
   await embedPersona(persona.id);
 
   revalidatePath("/croxane");
-  revalidatePath(`/profile/${actor.profile.username}`);
+  revalidatePath(`/${actor.profile.username}`);
   return { ok: true };
 }
 
@@ -278,7 +274,7 @@ export async function deletePersonaItemAction(itemId: string): Promise<ActionRes
   await embedPersona(persona.id);
 
   revalidatePath("/croxane");
-  revalidatePath(`/profile/${actor.profile.username}`);
+  revalidatePath(`/${actor.profile.username}`);
   return { ok: true };
 }
 
@@ -329,6 +325,6 @@ export async function createPersonaItemAction(
   await embedPersona(persona.id);
 
   revalidatePath("/croxane");
-  revalidatePath(`/profile/${actor.profile.username}`);
+  revalidatePath(`/${actor.profile.username}`);
   return { ok: true };
 }

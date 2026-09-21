@@ -19,8 +19,7 @@ export async function deferOnboardingAction(): Promise<void> {
     .set({ onboardingDeferredAt: new Date() })
     .where(eq(profiles.id, actor.profile.id));
 
-  revalidatePath("/home");
+  revalidatePath("/croxane");
   revalidatePath("/welcome");
-  revalidatePath("/onboarding");
-  redirect("/home");
+  redirect("/croxane");
 }

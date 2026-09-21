@@ -1,4 +1,4 @@
-const ONBOARDING_BASE_PATHS = ["/welcome", "/onboarding"] as const;
+const ONBOARDING_BASE_PATHS = ["/welcome"] as const;
 
 export type OnboardingBasePath = (typeof ONBOARDING_BASE_PATHS)[number];
 
@@ -11,7 +11,7 @@ export function isOnboardingBasePath(value: unknown): value is OnboardingBasePat
 
 export function resolveOnboardingBasePath(
   value: unknown,
-  fallback: OnboardingBasePath = "/onboarding",
+  fallback: OnboardingBasePath = "/welcome",
 ): OnboardingBasePath {
   return isOnboardingBasePath(value) ? value : fallback;
 }

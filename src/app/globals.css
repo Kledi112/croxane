@@ -4,17 +4,22 @@
 
 :root {
   /* Light surfaces — remapped so existing croxane-* utility classes stay readable */
-  --croxane-black: #f3f2ef;
-  --croxane-charcoal: #eceae5;
-  --croxane-ink: #e0ddd6;
-  --croxane-white: #0c0c0c;
+  --croxane-black: #f7f6f3;
+  --croxane-charcoal: #efeee9;
+  --croxane-ink: #e8e6e0;
+  --croxane-white: #111111;
   --croxane-muted: #6b6b6b;
-  --croxane-border: #d4d1c9;
-  --croxane-coral: #ff5c7a;
-  --croxane-coral-soft: rgba(255, 92, 122, 0.14);
+  --croxane-border: #e2e0d9;
+  --croxane-coral: #ff4500;
+  --croxane-coral-soft: rgba(255, 69, 0, 0.12);
   --croxane-on-coral: #ffffff;
-  --background: #f3f2ef;
-  --foreground: #0c0c0c;
+  --croxane-orange: #ff4500;
+  --croxane-green: #16a34a;
+  --croxane-green-soft: rgba(22, 163, 74, 0.12);
+  --croxane-card: #ffffff;
+  --croxane-shadow: 0 8px 30px rgba(15, 15, 15, 0.06);
+  --background: #f7f6f3;
+  --foreground: #111111;
 }
 
 html.dark {
@@ -28,6 +33,11 @@ html.dark {
   --croxane-coral: #ff5c7a;
   --croxane-coral-soft: rgba(255, 92, 122, 0.14);
   --croxane-on-coral: #ffffff;
+  --croxane-orange: #ff4500;
+  --croxane-green: #4ade80;
+  --croxane-green-soft: rgba(74, 222, 128, 0.14);
+  --croxane-card: #141414;
+  --croxane-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
   --background: #0a0a0a;
   --foreground: #fafafa;
 }
@@ -44,8 +54,13 @@ html.dark {
   --color-croxane-coral: var(--croxane-coral);
   --color-croxane-coral-soft: var(--croxane-coral-soft);
   --color-croxane-on-coral: var(--croxane-on-coral);
+  --color-croxane-orange: var(--croxane-orange);
+  --color-croxane-green: var(--croxane-green);
+  --color-croxane-green-soft: var(--croxane-green-soft);
+  --color-croxane-card: var(--croxane-card);
   --font-sans: var(--font-body);
   --font-display: var(--font-display);
+  --font-serif: var(--font-serif);
 }
 
 html {
@@ -57,20 +72,96 @@ html {
   box-sizing: border-box;
 }
 
-body {
-  margin: 0;
-  min-height: 100%;
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-body), system-ui, sans-serif;
-}
+@layer base {
+  body {
+    margin: 0;
+    min-height: 100%;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-body), system-ui, sans-serif;
+  }
 
-a {
-  color: inherit;
-  text-decoration: none;
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 }
 
 ::selection {
   background: var(--croxane-coral-soft);
   color: var(--foreground);
+}
+
+.croxane-card {
+  background: var(--croxane-card);
+  border: 1px solid var(--croxane-border);
+  border-radius: 1.25rem;
+  box-shadow: var(--croxane-shadow);
+}
+
+/* Sidebar cosmic promo — planet-horizon CTA */
+.sidebar-promo {
+  isolation: isolate;
+  background: #050505;
+}
+
+.sidebar-promo__sky {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      120% 70% at 50% 118%,
+      rgba(255, 90, 20, 0.55) 0%,
+      rgba(120, 25, 5, 0.35) 28%,
+      transparent 55%
+    ),
+    linear-gradient(180deg, #070707 0%, #0d0d0f 48%, #1a0c08 100%);
+}
+
+.sidebar-promo__stars {
+  position: absolute;
+  inset: 0;
+  opacity: 0.9;
+  background-image:
+    radial-gradient(1px 1px at 18% 22%, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(1px 1px at 72% 16%, rgba(255, 255, 255, 0.55), transparent),
+    radial-gradient(1.5px 1.5px at 42% 38%, rgba(255, 180, 120, 0.7), transparent),
+    radial-gradient(1px 1px at 86% 44%, rgba(255, 255, 255, 0.45), transparent),
+    radial-gradient(1px 1px at 28% 58%, rgba(255, 255, 255, 0.35), transparent),
+    radial-gradient(1.5px 1.5px at 64% 62%, rgba(255, 120, 60, 0.55), transparent);
+}
+
+.sidebar-promo__glow {
+  position: absolute;
+  left: -20%;
+  right: -20%;
+  bottom: -18%;
+  height: 55%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 69, 0, 0.55) 0%,
+    rgba(255, 69, 0, 0.18) 38%,
+    transparent 70%
+  );
+  filter: blur(6px);
+}
+
+.sidebar-promo__horizon {
+  position: absolute;
+  left: -30%;
+  right: -30%;
+  bottom: -42%;
+  height: 70%;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      rgba(255, 120, 40, 0.95) 0%,
+      rgba(180, 40, 10, 0.55) 18%,
+      #0a0504 42%,
+      #050505 70%
+    );
+  box-shadow:
+    0 -1px 0 rgba(255, 160, 80, 0.65),
+    0 -8px 24px rgba(255, 69, 0, 0.35);
 }

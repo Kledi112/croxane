@@ -20,9 +20,5 @@ export default async function WelcomeLayout({
     redirect("/home");
   }
 
-  if (actor.profile.onboardingDeferredAt) {
-    redirect("/home");
-  }
-
   return <WelcomeShell>{children}</WelcomeShell>;
 }

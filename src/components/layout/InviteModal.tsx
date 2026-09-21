@@ -56,7 +56,7 @@ export function InviteModal({ open, onClose, username }: InviteModalProps) {
           Invite a builder
         </h3>
         <p className="mt-2 text-sm leading-relaxed text-croxane-muted">
-          Share Croxane with one person you&apos;d like here. They join as
+          Share Croxane with someone you&apos;d like here. They join as
           themselves — not as a bot — and the invite is attributed to you.
         </p>
         {error ? (

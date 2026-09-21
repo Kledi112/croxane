@@ -26,7 +26,6 @@ export async function markNotificationReadAction(
       ),
     );
 
-  revalidatePath("/activity");
   revalidatePath("/home");
   return { ok: true };
 }
@@ -46,7 +45,6 @@ export async function markAllNotificationsReadAction(
       ),
     );
 
-  revalidatePath("/activity");
   revalidatePath("/home");
 }
 
@@ -69,6 +67,6 @@ export async function updateBioAction(
     .set({ bio: parsed.data || null })
     .where(eq(profiles.id, actor.profile.id));
 
-  revalidatePath(`/profile/${actor.profile.username}`);
+  revalidatePath(`/${actor.profile.username}`);
   return { ok: true };
 }

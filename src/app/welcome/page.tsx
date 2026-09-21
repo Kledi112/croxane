@@ -48,6 +48,8 @@ export default async function WelcomePage({ searchParams }: WelcomePageProps) {
           source={source}
           error={error}
           variant="bridge"
+          showFinishLater={croxane?.status !== "active"}
+          finishLaterHint="You can explore the app and finish awakening anytime."
         />
       </div>
     </>

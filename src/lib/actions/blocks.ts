@@ -33,9 +33,9 @@ export async function blockProfileAction(
     })
     .onConflictDoNothing();
 
-  revalidatePath(`/profile/${normalized}`);
+  revalidatePath(`/${normalized}`);
   revalidatePath("/home");
-  revalidatePath("/explore");
+  revalidatePath("/search");
   return { ok: true };
 }
 
@@ -62,6 +62,6 @@ export async function unblockProfileAction(
       ),
     );
 
-  revalidatePath(`/profile/${normalized}`);
+  revalidatePath(`/${normalized}`);
   return { ok: true };
 }

@@ -2,6 +2,7 @@ import {
   pgTable,
   text,
   timestamp,
+  date,
   uuid,
   uniqueIndex,
   index,
@@ -86,6 +87,10 @@ export const profiles = pgTable(
     identityVerifiedAt: timestamp("identity_verified_at", {
       withTimezone: true,
     }),
+    /** Remaining AI search tokens (web Search + MCP search_people). */
+    searchTokens: integer("search_tokens").notNull().default(20),
+    /** UTC calendar day of last daily search-token refresh. */
+    searchTokensRefreshedOn: date("search_tokens_refreshed_on"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -430,6 +435,70 @@ export const mcpApiKeys = pgTable(
   ],
 );
 
+/** Bidirectional connection requests between profiles. */
+export const networkConnections = pgTable(
+  "network_connections",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    requesterProfileId: uuid("requester_profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    recipientProfileId: uuid("recipient_profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("pending"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("network_connections_pair_idx").on(
+      table.requesterProfileId,
+      table.recipientProfileId,
+    ),
+    index("network_connections_recipient_status_idx").on(
+      table.recipientProfileId,
+      table.status,
+    ),
+    index("network_connections_requester_status_idx").on(
+      table.requesterProfileId,
+      table.status,
+    ),
+  ],
+);
+
+/** Saved people or projects kept in the user's Network without connecting. */
+export const networkSaves = pgTable(
+  "network_saves",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    targetProfileId: uuid("target_profile_id").references(() => profiles.id, {
+      onDelete: "cascade",
+    }),
+    targetProjectId: uuid("target_project_id").references(() => projects.id, {
+      onDelete: "cascade",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("network_saves_profile_idx").on(table.profileId),
+    uniqueIndex("network_saves_profile_person_idx").on(
+      table.profileId,
+      table.targetProfileId,
+    ),
+    uniqueIndex("network_saves_profile_project_idx").on(
+      table.profileId,
+      table.targetProjectId,
+    ),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type Profile = typeof profiles.$inferSelect;
 export type Croxane = typeof croxanes.$inferSelect;
@@ -440,6 +509,8 @@ export type PersonaItem = typeof personaItems.$inferSelect;
 export type Project = typeof projects.$inferSelect;
 export type McpProposal = typeof mcpProposals.$inferSelect;
 export type McpApiKey = typeof mcpApiKeys.$inferSelect;
+export type NetworkConnection = typeof networkConnections.$inferSelect;
+export type NetworkSave = typeof networkSaves.$inferSelect;
 
 export const personaEmbeddings = pgTable("persona_embeddings", {
   personaId: uuid("persona_id")
@@ -527,6 +598,28 @@ export const aiUsage = pgTable(
   ],
 );
 
+export const searchTokenLedger = pgTable(
+  "search_token_ledger",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    delta: integer("delta").notNull(),
+    reason: text("reason").notNull(),
+    balanceAfter: integer("balance_after").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("search_token_ledger_profile_created_idx").on(
+      table.profileId,
+      table.createdAt,
+    ),
+  ],
+);
+
 export const croxaneChatMessages = pgTable(
   "croxane_chat_messages",
   {
@@ -600,6 +693,7 @@ export type PersonaEmbedding = typeof personaEmbeddings.$inferSelect;
 export type DiscoveryCandidate = typeof discoveryCandidates.$inferSelect;
 export type Recommendation = typeof recommendations.$inferSelect;
 export type AiUsage = typeof aiUsage.$inferSelect;
+export type SearchTokenLedger = typeof searchTokenLedger.$inferSelect;
 export type CroxaneChatMessage = typeof croxaneChatMessages.$inferSelect;
 export type InviteCode = typeof inviteCodes.$inferSelect;
 export type Block = typeof blocks.$inferSelect;

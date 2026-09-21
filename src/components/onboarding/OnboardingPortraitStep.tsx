@@ -28,15 +28,23 @@ export function OnboardingPortraitStep({
     ? (portraitSpec.motifs as string[])
     : undefined;
   const mood = portraitSpec?.mood ? String(portraitSpec.mood) : undefined;
+  const formLanguage = portraitSpec?.form_language
+    ? String(portraitSpec.form_language)
+    : undefined;
+  const texture = portraitSpec?.texture
+    ? String(portraitSpec.texture)
+    : undefined;
+  const motif = portraitSpec?.motif ? String(portraitSpec.motif) : undefined;
 
   return (
     <section className={c.section}>
       <p className={c.kicker}>
-        {variant === "bridge" ? "Portrait" : "This is how I see you."}
+        {variant === "bridge" ? "Visual identity" : "This is how I see you."}
       </p>
-      <h2 className={c.title}>Your Croxane Portrait</h2>
+      <h2 className={c.title}>Your Croxane emblem</h2>
       <p className={c.copy}>
-        Created from what your AI has learned about you.
+        An abstract visual identity from what your AI knows about you — not a
+        portrait of your face.
       </p>
       <div className={variant === "bridge" ? "onb-portrait" : "mt-4"}>
         <PortraitPanel
@@ -44,8 +52,11 @@ export function OnboardingPortraitStep({
           summary={summary}
           motifs={motifs}
           mood={mood}
+          formLanguage={formLanguage}
+          texture={texture}
+          motif={motif}
           imageUrl={portraitImageUrl}
-          showGenerate={Boolean(portraitSpec?.title || portraitSpec?.summary)}
+          showGenerate
         />
       </div>
       <div className={c.actions}>

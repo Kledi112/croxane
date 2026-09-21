@@ -56,6 +56,8 @@ First-class `projects` table (not only persona item text): type, status, topics,
 
 Pipeline: embed query / persona → cosine top-K → optional Flash why-match (`headline`, `reason`, `why_now`).
 
+Signed-in web Search and MCP `search_people` spend **1 search token** per query from a daily balance (`profiles.search_tokens`, default 20/day UTC via `SEARCH_TOKENS_DAILY`). Guests can search without tokens. Ledger: `search_token_ledger`.
+
 Only PUBLIC_SAFE + DISCOVERABLE fields enter cross-user match packs. Never PRIVATE.
 
 Provider: **Google Gemini** (`GEMINI_API_KEY`):
@@ -79,15 +81,33 @@ Owner-only chat to refine identity. May use PRIVATE self context. Not a social m
 
 ## Cohort / invites / blocks
 
-Invite-only via `invite_codes` + `profiles.invited_by_profile_id`. Light `blocks` for search and profile exclusion. Operator metrics at `/cohort`.
+Optional invite attribution via `?from=username` on signup (`profiles.invited_by_profile_id`). Light `blocks` for search and profile exclusion. Operator metrics at `/cohort`. Cohort size capped by `CROXANE_COHORT_CAP`.
 
 ## Nav (app shell)
 
-Home · Search · My Croxane · Settings
+**Home · Discover · My Croxane · Projects · People · API & Tools · Settings** (light chrome default; dark optional)
+
+| Destination | Job |
+|-------------|-----|
+| Home `/home` | Dashboard: Your Croxane hero, For you, discoveries, network pulse |
+| Discover `/explore` | Natural-language network explore (people + projects + insights) |
+| My Croxane `/croxane` | Living document of how Croxane represents you |
+| Projects `/croxane/projects` | First-class projects |
+| People `/network` | Connected + Saved people/projects |
+| API & Tools `/croxane/ai` | MCP / API keys |
+| Settings `/settings` | Account, appearance, Croxane, AI connection |
+
+Guest `/search` remains public; signed-in users use Discover. Post-login lands on `/home`.
+
+Awaken / onboarding: single path **`/welcome`** (bridge shell). Legacy `/onboarding` redirects there.
+
+Visual identity: Passport `portrait_spec` (palette, form_language, texture, motif, mood) → Gemini image emblem on Home, My Croxane, and public profile.
 
 ## Brand
 
+- Light default surfaces; dark mode available
 - Black / white / charcoal = humans, network, structure
-- Coral = Croxane AI presence (used sparingly)
+- Orange accent sparingly; green for “Current”
+- Abstract generative emblems (not portraits of faces)
 - No purple SaaS gradients, cyberpunk, or robot imagery
 - Wordmark: CROXANE + coral dot

@@ -20,12 +20,23 @@ export default async function McpPage() {
         </Link>
         <div className="landing-public-chrome-actions">
           {session ? (
-            <Link href="/home" className="landing-btn landing-btn-accent">
-              Open app
-            </Link>
+            <>
+              <Link href="/settings?section=mcp" className="landing-link">
+                Connect MCP
+              </Link>
+                <Link href="/croxane" className="landing-btn landing-btn-accent">
+                Open app
+              </Link>
+            </>
           ) : (
             <>
-              <Link href="/login" className="landing-link">
+              <Link
+                href={
+                  "/login?callbackUrl=" +
+                  encodeURIComponent("/settings?section=mcp")
+                }
+                className="landing-link"
+              >
                 Log in
               </Link>
               <Link href="/signup" className="landing-btn landing-btn-accent">
@@ -100,13 +111,29 @@ export default async function McpPage() {
         <section style={{ marginTop: "2.5rem" }}>
           <h2 className="landing-hub-alt-title">Auth</h2>
           <p className="landing-section-body">
-            Create a personal key in{" "}
+            You need a Croxane account first. Then create a personal key in{" "}
             <Link href="/settings?section=mcp" className="landing-link">
               Settings → MCP
             </Link>
             . Pass{" "}
             <code className="landing-code">Authorization: Bearer crx_…</code>.
           </p>
+          {!session ? (
+            <p className="landing-section-body" style={{ marginTop: "1rem" }}>
+              <Link href="/signup" className="landing-btn landing-btn-accent">
+                Create your Croxane →
+              </Link>
+            </p>
+          ) : (
+            <p className="landing-section-body" style={{ marginTop: "1rem" }}>
+              <Link
+                href="/settings?section=mcp"
+                className="landing-btn landing-btn-accent"
+              >
+                Create API key →
+              </Link>
+            </p>
+          )}
         </section>
 
         <section

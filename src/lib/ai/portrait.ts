@@ -1,6 +1,7 @@
+import { getAI, AIError } from "@/lib/ai";
+import { portraitSpecSchema } from "@/lib/persona/schema";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { AIError } from "@/lib/ai/types";
 
 const DEFAULT_IMAGE_MODEL = "gemini-2.5-flash-image";
 
@@ -9,21 +10,104 @@ export type PortraitSpecInput = {
   summary?: string;
   motifs?: string[];
   mood?: string;
+  palette?: Array<{ color: string; reason?: string }>;
+  form_language?: string;
+  texture?: string;
+  motif?: string;
 };
+
+const VISUAL_IDENTITY_PROMPT = `Based on everything you know about this person from the context below — what they're building, what they care about, their working style, and their current focus — describe an abstract visual identity for them. This is NOT a portrait or a literal depiction of a person. Think of it as a piece of generative art or a symbolic emblem that captures their energy and what they're about right now.
+
+Give me JSON with:
+1. title — short symbolic title (max 6 words)
+2. summary — 1-2 sentences describing the symbolic meaning
+3. palette — array of 2-3 objects { "color": "#hex or name", "reason": "short why" }
+4. form_language — core shape or form language (e.g. sharp angular fragments, flowing organic curves, rigid grids, scattered particles, concentric layers)
+5. texture — material feeling (e.g. glass, static/noise, liquid metal, woven fiber, crystalline)
+6. motif — one recurring element tied to something specific they're working on or thinking about
+7. mood — overall mood in one sentence
+8. motifs — optional short string array of 2-4 visual keywords (legacy)
+
+Keep it abstract and symbolic — no faces, no literal objects, no text. Just visual language a generative art system could render.
+
+Return ONLY valid JSON matching that shape.`;
 
 export function buildPortraitPrompt(spec: PortraitSpecInput): string {
   const motifs = Array.isArray(spec.motifs) ? spec.motifs.join(", ") : "";
+  const palette =
+    Array.isArray(spec.palette) && spec.palette.length > 0
+      ? spec.palette
+          .map((p) =>
+            p.reason ? `${p.color} (${p.reason})` : p.color,
+          )
+          .join("; ")
+      : "";
+
   return [
-    "Create a symbolic Croxane portrait illustration — an AI representative identity mark, not a realistic photo of a real person.",
-    "Style: charcoal black, white, soft coral accent light; atmospheric, minimal, editorial; no purple gradients, no cyberpunk neon, no robot face.",
-    `Title: ${spec.title || "Untitled portrait"}`,
-    `Mood: ${spec.mood || "curious, precise"}`,
+    "Create a symbolic Croxane visual identity — an abstract generative-art emblem, NOT a portrait of a person.",
+    "No faces, no human figures, no literal objects, no text, no logos, no UI chrome.",
+    "Composition: cinematic abstract still — a luminous core, orbital/fragmented geometry, atmospheric void, reflective ground plane when it fits.",
+    "Style: high-contrast chiaroscuro; sophisticated cosmic-tech; polished crystalline or obsidian shards; soft volumetric glow; editorial quality.",
+    `Title: ${spec.title || "Untitled emblem"}`,
+    `Mood: ${spec.mood || "controlled energy settling into focus"}`,
     `Summary: ${spec.summary || "A symbolic presence"}`,
-    motifs ? `Motifs: ${motifs}` : "",
-    "Square composition, suitable as a profile portrait.",
+    palette ? `Palette: ${palette}` : "Palette: deep charcoal, amber-gold accent, cool silver highlights",
+    spec.form_language
+      ? `Form language: ${spec.form_language}`
+      : "Form language: curved crystalline shards orbiting a glowing core",
+    spec.texture
+      ? `Texture / material: ${spec.texture}`
+      : "Texture / material: polished obsidian and liquid light",
+    spec.motif
+      ? `Recurring motif: ${spec.motif}`
+      : motifs
+        ? `Motifs: ${motifs}`
+        : "Motif: a thin vertical axis of light through an orbital ring",
+    motifs && !spec.motif ? `Additional motifs: ${motifs}` : "",
+    "Square composition, suitable as a profile emblem and large hero artwork.",
   ]
     .filter(Boolean)
     .join("\n");
+}
+
+export async function generateVisualIdentitySpec(input: {
+  contextText: string;
+}): Promise<{ spec: PortraitSpecInput; model: string }> {
+  const ai = getAI();
+  const prompt = [
+    VISUAL_IDENTITY_PROMPT,
+    "",
+    "Context about this person:",
+    input.contextText.slice(0, 8000),
+  ].join("\n");
+
+  const result = await ai.completeJson(prompt);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(result.text);
+  } catch {
+    throw new AIError("Could not parse visual identity JSON", "parse");
+  }
+
+  const validated = portraitSpecSchema.safeParse(parsed);
+  if (!validated.success) {
+    throw new AIError("Visual identity JSON failed validation", "parse");
+  }
+
+  const data = validated.data;
+  return {
+    model: result.model,
+    spec: {
+      title: data.title,
+      summary: data.summary,
+      motifs: data.motifs,
+      mood: data.mood,
+      palette: data.palette,
+      form_language: data.form_language,
+      texture: data.texture,
+      motif: data.motif,
+    },
+  };
 }
 
 /**
@@ -89,7 +173,12 @@ export async function generatePortraitImage(input: {
 
   let data: {
     candidates?: Array<{
-      content?: { parts?: Array<{ inlineData?: { data?: string; mimeType?: string }; text?: string }> };
+      content?: {
+        parts?: Array<{
+          inlineData?: { data?: string; mimeType?: string };
+          text?: string;
+        }>;
+      };
     }>;
   };
   try {

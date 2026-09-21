@@ -151,7 +151,7 @@ const handler = createMcpHandler(
       {
         title: "Search people",
         description:
-          "Natural-language people search with why-match. Requires API key.",
+          "Natural-language people search with why-match. Costs 1 search token per query (daily allowance). Requires API key.",
         inputSchema: z.object({
           query: z.string().min(1).max(500),
         }),
@@ -161,8 +161,9 @@ const handler = createMcpHandler(
           return authSearchError("search_people");
         }
         const owner = await resolveMcpOwnerFromAuth(ctx.http?.authInfo);
+        if (!owner.ok) return jsonResult(owner, true);
         const result = await searchPeople(query, {
-          viewerProfileId: owner.ok ? owner.profile.id : undefined,
+          viewerProfileId: owner.profile.id,
           persistRecommendations: false,
         });
         return jsonResult(result, !result.ok);

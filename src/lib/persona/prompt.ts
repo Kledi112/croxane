@@ -29,8 +29,15 @@ Use this JSON shape (fill with real content about me based on what you already k
   "portrait_spec": {
     "title": "short symbolic title",
     "summary": "1-2 sentences describing the symbolic portrait meaning",
-    "motifs": ["motif1", "motif2"],
-    "mood": "short mood phrase"
+    "palette": [
+      { "color": "#0a0a0a", "reason": "why this color fits" },
+      { "color": "#c9a227", "reason": "why this color fits" }
+    ],
+    "form_language": "core shape language, e.g. sharp angular fragments, flowing curves",
+    "texture": "material feeling, e.g. crystalline, liquid metal, woven fiber",
+    "motif": "one recurring element tied to current work or focus",
+    "mood": "one sentence overall mood",
+    "motifs": ["optional legacy motif1", "motif2"]
   },
   "discoveries": [
     "Strong personalized discovery 1",

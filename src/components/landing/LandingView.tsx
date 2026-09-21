@@ -13,13 +13,13 @@ type LandingViewProps = {
 };
 
 const HERO_PUNCHLINES = [
-  "Who will you find\ntoday?",
-  "What are others\nbuilding?",
+  "Who will you find today?",
+  "What are others building?",
   "Who could help with your project?",
   "Where are the unexplored angles?",
   "What will your AI discover?",
-  "Who shares your\ninterests?",
-  "Who is looking for\nsomeone like you?",
+  "Who shares your interests?",
+  "Who is looking for someone like you?",
 ] as const;
 
 const PLACEHOLDERS = [
@@ -147,6 +147,7 @@ export function LandingView({ signedIn }: LandingViewProps) {
   const [createPhase, setCreatePhase] = useState<CreatePhase>("chat");
   const [createCycle, setCreateCycle] = useState(0);
   const [pending, startTransition] = useTransition();
+  const [searchGateQuery, setSearchGateQuery] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const reduceMotion = useReducedMotion();
   const bubbleTransition = reduceMotion
@@ -155,6 +156,35 @@ export function LandingView({ signedIn }: LandingViewProps) {
   const fade = reduceMotion
     ? { duration: 0 }
     : { duration: 0.35, ease: [0.22, 1, 0.36, 1] as const };
+
+  useEffect(() => {
+    if (signedIn && mode === "create") {
+      setMode("mcp");
+    }
+  }, [signedIn, mode]);
+
+  useEffect(() => {
+    if (!signedIn || !searchGateQuery) return;
+    const q = searchGateQuery;
+    setSearchGateQuery(null);
+    startTransition(() =>
+      router.push(`/search?q=${encodeURIComponent(q)}`),
+    );
+  }, [signedIn, searchGateQuery, router]);
+
+  useEffect(() => {
+    if (!searchGateQuery) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setSearchGateQuery(null);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = prev;
+    };
+  }, [searchGateQuery]);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -242,12 +272,22 @@ export function LandingView({ signedIn }: LandingViewProps) {
     e.preventDefault();
     const q = query.trim() || PLACEHOLDERS[placeholderIdx]!.replace(/…$/, "");
     if (!q) return;
+    if (!signedIn) {
+      setQuery(q);
+      setSearchGateQuery(q);
+      return;
+    }
     startTransition(() =>
       router.push(`/search?q=${encodeURIComponent(q)}`),
     );
   }
 
+  function continueSearchPath(q: string) {
+    return `/search?q=${encodeURIComponent(q)}`;
+  }
+
   const createHref = signedIn ? "/welcome" : "/signup";
+  const mcpConnectHref = signedIn ? "/settings?section=mcp" : "/signup";
   const panel = SHOWCASE[showcase];
   const panelCtaHref =
     panel.cta.href === "/signup" ? createHref : panel.cta.href;
@@ -260,15 +300,25 @@ export function LandingView({ signedIn }: LandingViewProps) {
       <div className="landing-fold">
       <section className="landing-hero landing-hero-tool" aria-label="Introduction">
         <div className="landing-hero-tool-inner">
-          <h1 className="landing-headline landing-headline-compact landing-hero-punchline">
-            <span className="landing-hero-punchline-slot" aria-live="polite">
+          <h1 className="landing-headline landing-headline-compact landing-hero-title">
+            The <strong>network</strong> behind your AI
+          </h1>
+          <p className="landing-hero-support landing-hero-define">
+            Built to discover people, projects, and possibilities relevant to
+            you.
+          </p>
+          <p
+            className="landing-hero-support landing-hero-punchline"
+            aria-live="polite"
+          >
+            <span className="landing-hero-punchline-slot">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span
                   key={HERO_PUNCHLINES[punchlineIdx]}
                   className="landing-hero-punchline-line"
-                  initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+                  initial={reduceMotion ? false : { opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={reduceMotion ? undefined : { opacity: 0, y: -10 }}
+                  exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
                   transition={
                     reduceMotion
                       ? { duration: 0 }
@@ -279,27 +329,67 @@ export function LandingView({ signedIn }: LandingViewProps) {
                 </motion.span>
               </AnimatePresence>
             </span>
-          </h1>
-          <p className="landing-hero-support landing-hero-define">
-            Croxane is the <strong>network</strong> behind your AI — built to
-            discover people, projects, and possibilities relevant to you.
           </p>
 
           <div className="landing-hub" data-mode={mode}>
             {mode === "mcp" ? (
-              <div className="landing-hub-alt landing-hub-mcp">
-                <div className="landing-hub-alt-copy">
-                  <p className="landing-hub-alt-title">
-                    Your AI searches Croxane — not this box
-                  </p>
-                  <p className="landing-hub-alt-body">
-                    Connect Cursor, Claude, ChatGPT, and more via MCP. Ask your
-                    AI to find people, projects, and overlaps relevant to you.
-                  </p>
-                </div>
-                <Link href="/mcp" className="landing-btn landing-btn-accent">
-                  Connect MCP →
-                </Link>
+              <div className="landing-hub-panel">
+                {signedIn ? (
+                  <>
+                    <p className="landing-hub-kicker">MCP</p>
+                    <p className="landing-hub-panel-title">
+                      Connect your AI to your Croxane
+                    </p>
+                    <p className="landing-hub-panel-body">
+                      Create a personal key, paste it into Cursor or Claude, and
+                      your AI searches the network as you.
+                    </p>
+                    <div className="landing-hub-panel-actions">
+                      <Link
+                        href={mcpConnectHref}
+                        className="landing-btn landing-btn-primary"
+                      >
+                        Connect MCP →
+                      </Link>
+                      <Link href="/mcp" className="landing-hub-text-link">
+                        Setup guide
+                      </Link>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p className="landing-hub-kicker">MCP</p>
+                    <p className="landing-hub-panel-title">
+                      Connect after you create
+                    </p>
+                    <p className="landing-hub-panel-body">
+                      Your AI needs your Croxane first. Create one, unlock a
+                      personal key, then ask Cursor, Claude, or ChatGPT.
+                    </p>
+                    <p className="landing-hub-path" aria-label="How it works">
+                      <span>Create</span>
+                      <span className="landing-hub-path-sep" aria-hidden="true">
+                        →
+                      </span>
+                      <span>Key</span>
+                      <span className="landing-hub-path-sep" aria-hidden="true">
+                        →
+                      </span>
+                      <span>Ask</span>
+                    </p>
+                    <div className="landing-hub-panel-actions">
+                      <Link
+                        href={mcpConnectHref}
+                        className="landing-btn landing-btn-primary"
+                      >
+                        Create your Croxane →
+                      </Link>
+                      <Link href={createHref} className="landing-hub-text-link">
+                        Sign up
+                      </Link>
+                    </div>
+                  </>
+                )}
               </div>
             ) : mode === "search" ? (
               <form onSubmit={onSearch} className="landing-hub-form">
@@ -324,19 +414,26 @@ export function LandingView({ signedIn }: LandingViewProps) {
                 </div>
               </form>
             ) : (
-              <div className="landing-hub-alt">
-                <div className="landing-hub-alt-copy">
-                  <p className="landing-hub-alt-title">
-                    Create the identity AI can understand
-                  </p>
-                  <p className="landing-hub-alt-body">
-                    Import a Passport from ChatGPT or Claude, or start manually.
-                    You always approve what becomes part of your Croxane.
-                  </p>
+              <div className="landing-hub-panel">
+                <p className="landing-hub-kicker">Croxane</p>
+                <p className="landing-hub-panel-title">
+                  Your identity for AI
+                </p>
+                <p className="landing-hub-panel-body">
+                  Import from ChatGPT or Claude, or write it yourself. You
+                  approve every piece before it goes live.
+                </p>
+                <div className="landing-hub-panel-actions">
+                  <Link
+                    href={createHref}
+                    className="landing-btn landing-btn-primary"
+                  >
+                    Create my Croxane →
+                  </Link>
+                  <Link href={createHref} className="landing-hub-text-link">
+                    Sign up
+                  </Link>
                 </div>
-                <Link href={createHref} className="landing-btn landing-btn-accent">
-                  Create my Croxane →
-                </Link>
               </div>
             )}
           </div>
@@ -382,26 +479,28 @@ export function LandingView({ signedIn }: LandingViewProps) {
                 />
               ) : null}
             </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "create"}
-              className={`landing-mode-chip${mode === "create" ? " is-active" : ""}`}
-              onClick={() => setMode("create")}
-            >
-              Create Croxane
-              {mode === "create" ? (
-                <motion.span
-                  layoutId="landing-mode-underline"
-                  className="landing-mode-chip-bar"
-                  transition={
-                    reduceMotion
-                      ? { duration: 0 }
-                      : { type: "spring", stiffness: 420, damping: 36 }
-                  }
-                />
-              ) : null}
-            </button>
+            {!signedIn ? (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === "create"}
+                className={`landing-mode-chip${mode === "create" ? " is-active" : ""}`}
+                onClick={() => setMode("create")}
+              >
+                Create Croxane
+                {mode === "create" ? (
+                  <motion.span
+                    layoutId="landing-mode-underline"
+                    className="landing-mode-chip-bar"
+                    transition={
+                      reduceMotion
+                        ? { duration: 0 }
+                        : { type: "spring", stiffness: 420, damping: 36 }
+                    }
+                  />
+                ) : null}
+              </button>
+            ) : null}
           </div>
         </div>
       </section>
@@ -776,7 +875,7 @@ export function LandingView({ signedIn }: LandingViewProps) {
           <div className="landing-footer-col">
             <p className="landing-footer-col-title">Account</p>
             {signedIn ? (
-              <Link href="/home">Open app</Link>
+              <Link href="/croxane">Open app</Link>
             ) : (
               <>
                 <Link href="/login">Log in</Link>
@@ -799,6 +898,68 @@ export function LandingView({ signedIn }: LandingViewProps) {
           </p>
         </div>
       </footer>
+
+      {searchGateQuery && !signedIn ? (
+        <div
+          className="landing-gate-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="landing-gate-title"
+          onClick={() => setSearchGateQuery(null)}
+        >
+          <div
+            className="landing-gate-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="landing-gate-close"
+              aria-label="Close"
+              onClick={() => {
+                setSearchGateQuery(null);
+                requestAnimationFrame(() => inputRef.current?.focus());
+              }}
+            >
+              ×
+            </button>
+            <p className="landing-hub-kicker">Search</p>
+            <p id="landing-gate-title" className="landing-hub-panel-title">
+              Sign up to run this search
+            </p>
+            <p className="landing-hub-panel-body">
+              Create your account and we&apos;ll continue with your prompt right
+              away.
+            </p>
+            <p className="landing-hub-prompt-preview">
+              “{searchGateQuery}”
+            </p>
+            <div className="landing-hub-panel-actions">
+              <Link
+                href={`/signup?next=${encodeURIComponent(continueSearchPath(searchGateQuery))}`}
+                className="landing-btn landing-btn-primary"
+              >
+                Sign up to continue →
+              </Link>
+              <Link
+                href={`/login?callbackUrl=${encodeURIComponent(continueSearchPath(searchGateQuery))}`}
+                className="landing-hub-text-link"
+              >
+                Log in
+              </Link>
+            </div>
+            <button
+              type="button"
+              className="landing-hub-edit-prompt"
+              onClick={() => {
+                setSearchGateQuery(null);
+                requestAnimationFrame(() => inputRef.current?.focus());
+              }}
+            >
+              Edit prompt
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

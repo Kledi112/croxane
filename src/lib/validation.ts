@@ -24,7 +24,6 @@ export const signupSchema = z.object({
     .min(1, "Display name is required")
     .max(60, "Display name is too long"),
   from: z.string().trim().toLowerCase().max(30).optional().or(z.literal("")),
-  inviteCode: z.string().trim().max(40).optional().or(z.literal("")),
 });
 
 export const loginSchema = z.object({

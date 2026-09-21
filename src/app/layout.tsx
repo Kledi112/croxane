@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Syne, DM_Sans } from "next/font/google";
+import { Syne, DM_Sans, Instrument_Serif } from "next/font/google";
 import { ThemeProvider, THEME_BOOT_SCRIPT } from "@/components/theme/ThemeProvider";
 import "./globals.css";
 
@@ -13,6 +13,13 @@ const dmSans = DM_Sans({
   variable: "--font-body",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
+});
+
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-serif",
+  subsets: ["latin"],
+  weight: ["400"],
+  style: ["normal", "italic"],
 });
 
 export const metadata: Metadata = {
@@ -44,7 +51,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${syne.variable} ${dmSans.variable} h-full`}
+      className={`${syne.variable} ${dmSans.variable} ${instrumentSerif.variable} h-full`}
       suppressHydrationWarning
     >
       <head>

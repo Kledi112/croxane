@@ -1,6 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { getOptionalActor } from "@/lib/session";
 import { searchPeople } from "@/lib/people-search";
 import { ExploreSearchBar } from "@/components/explore/ExploreSearchBar";
 import { parseExploreQuery } from "@/lib/explore-query";
@@ -10,18 +10,17 @@ type Props = {
   searchParams: Promise<{ q?: string }>;
 };
 
-export default async function PublicSearchPage({ searchParams }: Props) {
+export default async function SearchPage({ searchParams }: Props) {
   const params = await searchParams;
   const q = parseExploreQuery(params.q);
   const session = await auth();
-  const actor = session?.user ? await getOptionalActor() : null;
-  const viewerProfileId = actor?.profile.id;
+
+  if (session?.user) {
+    redirect(q ? `/explore?q=${encodeURIComponent(q)}` : "/explore");
+  }
 
   const result = q
-    ? await searchPeople(q, {
-        viewerProfileId,
-        persistRecommendations: Boolean(viewerProfileId),
-      })
+    ? await searchPeople(q)
     : { ok: true as const, hits: [] };
 
   return (
@@ -31,20 +30,12 @@ export default async function PublicSearchPage({ searchParams }: Props) {
           Croxane
         </Link>
         <div className="landing-public-chrome-actions">
-          {session?.user ? (
-            <Link href="/home" className="landing-btn landing-btn-accent">
-              Open app
-            </Link>
-          ) : (
-            <>
-              <Link href="/login" className="landing-link">
-                Log in
-              </Link>
-              <Link href="/signup" className="landing-btn landing-btn-accent">
-                Create your Croxane
-              </Link>
-            </>
-          )}
+          <Link href="/login" className="landing-link">
+            Log in
+          </Link>
+          <Link href="/signup" className="landing-btn landing-btn-accent">
+            Create your Croxane
+          </Link>
         </div>
       </header>
 
@@ -65,22 +56,20 @@ export default async function PublicSearchPage({ searchParams }: Props) {
           </p>
         ) : null}
 
-        {q && result.hits.length === 0 ? (
+        {q && result.ok && result.hits.length === 0 ? (
           <div className="landing-search-empty">
             <p className="landing-hub-alt-title">No matches yet</p>
             <p className="landing-hub-alt-body">
               The network is still small. Create your Croxane and invite people
               who want to be found.
             </p>
-            {!session ? (
-              <Link href="/signup" className="landing-btn landing-btn-accent">
-                Create your Croxane
-              </Link>
-            ) : null}
+            <Link href="/signup" className="landing-btn landing-btn-accent">
+              Create your Croxane
+            </Link>
           </div>
         ) : null}
 
-        {result.hits.length > 0 && !session ? (
+        {result.hits.length > 0 ? (
           <p className="landing-search-softgate">
             <Link href="/signup" className="landing-hub-secondary">
               Create a Croxane
@@ -94,7 +83,10 @@ export default async function PublicSearchPage({ searchParams }: Props) {
             <li key={hit.profileId} className="landing-search-hit">
               <div className="landing-search-hit-top">
                 <div>
-                  <Link href={`/${hit.username}`} className="landing-search-hit-name">
+                  <Link
+                    href={`/${hit.username}`}
+                    className="landing-search-hit-name"
+                  >
                     {hit.displayName}
                   </Link>
                   <p className="landing-search-hit-meta">

@@ -2,17 +2,16 @@ import Link from "next/link";
 
 export function AwakenBanner() {
   return (
-    <div className="border-b border-croxane-coral/40 bg-croxane-coral/10 px-4 py-3">
+    <div className="border-b border-croxane-orange/30 bg-croxane-orange/10 px-4 py-2.5">
       <p className="text-sm text-croxane-white">
-        Your Croxane is not awake yet. The network stays quiet until it has your
-        context.
+        Your Croxane isn&apos;t awake yet.{" "}
+        <Link
+          href="/welcome"
+          className="font-semibold text-croxane-orange hover:underline"
+        >
+          Create your Croxane →
+        </Link>
       </p>
-      <Link
-        href="/welcome"
-        className="mt-1 inline-block text-sm font-semibold text-croxane-coral hover:underline"
-      >
-        Awaken your Croxane →
-      </Link>
     </div>
   );
 }

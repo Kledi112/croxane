@@ -46,7 +46,7 @@ export default async function CommunityPage({ params }: PageProps) {
         </Link>
         <div className="landing-public-chrome-actions">
           {session ? (
-            <Link href="/home" className="landing-btn landing-btn-accent">
+            <Link href="/croxane" className="landing-btn landing-btn-accent">
               Open app
             </Link>
           ) : (

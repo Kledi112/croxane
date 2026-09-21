@@ -12,6 +12,7 @@ export type ThemePreference = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
 
 const STORAGE_KEY = "croxane-theme";
+const DEFAULT_PREFERENCE: ThemePreference = "light";
 
 type ThemeContextValue = {
   preference: ThemePreference;
@@ -23,7 +24,7 @@ type ThemeContextValue = {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function getSystemTheme(): ResolvedTheme {
-  if (typeof window === "undefined") return "dark";
+  if (typeof window === "undefined") return "light";
   return window.matchMedia("(prefers-color-scheme: dark)").matches
     ? "dark"
     : "light";
@@ -40,8 +41,9 @@ function applyDomTheme(resolved: ResolvedTheme) {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [preference, setPreferenceState] = useState<ThemePreference>("system");
-  const [resolved, setResolved] = useState<ResolvedTheme>("dark");
+  const [preference, setPreferenceState] =
+    useState<ThemePreference>(DEFAULT_PREFERENCE);
+  const [resolved, setResolved] = useState<ResolvedTheme>("light");
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -53,12 +55,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         setResolved(next);
         applyDomTheme(next);
       } else {
-        const next = resolve("system");
+        const next = resolve(DEFAULT_PREFERENCE);
         setResolved(next);
         applyDomTheme(next);
       }
     } catch {
-      applyDomTheme(resolve("system"));
+      applyDomTheme(resolve(DEFAULT_PREFERENCE));
     }
     setReady(true);
   }, []);
@@ -106,5 +108,5 @@ export function useTheme() {
   return ctx;
 }
 
-/** Inline script to avoid FOUC — keep in sync with STORAGE_KEY above. */
-export const THEME_BOOT_SCRIPT = `(function(){try{var k='croxane-theme';var p=localStorage.getItem(k)||'system';var d=p==='dark'||(p!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.classList.toggle('dark',d);r.style.colorScheme=d?'dark':'light';}catch(e){}})();`;
+/** Inline script to avoid FOUC — keep in sync with STORAGE_KEY / default above. */
+export const THEME_BOOT_SCRIPT = `(function(){try{var k='croxane-theme';var p=localStorage.getItem(k)||'light';var d=p==='dark'||(p==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.classList.toggle('dark',d);r.style.colorScheme=d?'dark':'light';}catch(e){}})();`;

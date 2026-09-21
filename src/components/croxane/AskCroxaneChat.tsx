@@ -14,6 +14,7 @@ export type AskHistoryItem = {
 type AskCroxaneChatProps = {
   initialHistory: AskHistoryItem[];
   usage: { ask: number; askLimit: number };
+  initialPrompt?: string;
 };
 
 type DisplayMessage = {
@@ -23,7 +24,11 @@ type DisplayMessage = {
   pending?: boolean;
 };
 
-export function AskCroxaneChat({ initialHistory, usage }: AskCroxaneChatProps) {
+export function AskCroxaneChat({
+  initialHistory,
+  usage,
+  initialPrompt = "",
+}: AskCroxaneChatProps) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [messages, setMessages] = useState<DisplayMessage[]>(initialHistory);
@@ -122,6 +127,7 @@ export function AskCroxaneChat({ initialHistory, usage }: AskCroxaneChatProps) {
           required
           maxLength={1500}
           disabled={pending}
+          defaultValue={initialPrompt}
           placeholder="Ask your Croxane…"
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {

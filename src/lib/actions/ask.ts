@@ -179,7 +179,6 @@ Return JSON only: {"reply":"your answer as Croxane"}`,
 
     revalidatePath("/croxane");
     revalidatePath("/croxane/ask");
-    revalidatePath("/activity");
     return { ok: true, reply };
   } catch (error) {
     if (error instanceof AIError) {
